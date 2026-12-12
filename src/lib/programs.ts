@@ -17,6 +17,8 @@ export const stepSchema = z.object({
   detailsEn: z.string().trim().max(5000).nullish().transform((v) => v || null),
   detailsAm: z.string().trim().max(5000).nullish().transform((v) => v || null),
   lead: z.string().trim().max(120).nullish().transform((v) => v || null),
+  contentEn: z.string().trim().max(20_000).nullish().transform((v) => v || null),
+  contentAm: z.string().trim().max(20_000).nullish().transform((v) => v || null),
   /** Only images uploaded through the portal. */
   image: z
     .union([z.string().regex(/^\/api\/media\/blog\/[^\s"'<>?#]+$/).max(600), z.literal(""), z.null()])

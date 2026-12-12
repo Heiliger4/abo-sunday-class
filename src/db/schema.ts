@@ -606,7 +606,10 @@ export type ProgramStep = {
   detailsEn?: string | null;
   detailsAm?: string | null;
   lead?: string | null; // who leads / where
-  image?: string | null; // shown when the step is opened
+  /** Full content behind the "Content" link: hymn lyrics, a reading, a prayer. */
+  contentEn?: string | null;
+  contentAm?: string | null;
+  image?: string | null; // shown with the content
 };
 
 export const dayProgram = pgTable(

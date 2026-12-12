@@ -16,7 +16,8 @@ type Status = "done" | "now" | "next" | "later";
 /**
  * A vertical timeline of a day's steps. On the programme's own day it marks
  * what is happening now and what comes next, refreshing every half minute.
- * A step that has text, an image or a leader opens when clicked (one at a time).
+ * A step with content (lyrics, a reading, an image) opens from its "Content" link,
+ * one at a time.
  */
 export function ProgramTimeline({
   date,
@@ -27,7 +28,7 @@ export function ProgramTimeline({
   date: string;
   steps: ProgramStep[];
   am: boolean;
-  labels: { now: string; nextUp: string; done: string; lead: string; seeDetails: string; hideDetails: string };
+  labels: { now: string; nextUp: string; done: string; lead: string; content: string; hideContent: string };
 }) {
   const uid = useId();
   const [openIdx, setOpenIdx] = useState<number | null>(null);
@@ -63,8 +64,10 @@ export function ProgramTimeline({
         const st = statuses[i];
         const title = am && s.titleAm ? s.titleAm : s.titleEn;
         const details = am && s.detailsAm ? s.detailsAm : s.detailsEn;
-        const hasDetail = Boolean(details || s.image || s.lead);
-        const isOpen = hasDetail && openIdx === i;
+        const content = am ? s.contentAm || s.contentEn : s.contentEn || s.contentAm;
+        const contentAm = content === s.contentAm;
+        const hasContent = Boolean(content || s.image);
+        const isOpen = hasContent && openIdx === i;
         const panelId = `${uid}-step-${i}`;
         return (
           <li key={i} className="relative grid grid-cols-[4.75rem_1.5rem_1fr] gap-x-3 pb-7 last:pb-0 sm:grid-cols-[6rem_2rem_1fr]">
@@ -96,13 +99,13 @@ export function ProgramTimeline({
               <h4>
                 <button
                   type="button"
-                  disabled={!hasDetail}
-                  aria-expanded={hasDetail ? isOpen : undefined}
-                  aria-controls={hasDetail ? panelId : undefined}
+                  disabled={!hasContent}
+                  aria-expanded={hasContent ? isOpen : undefined}
+                  aria-controls={hasContent ? panelId : undefined}
                   onClick={() => setOpenIdx(isOpen ? null : i)}
                   className={cn(
                     "flex min-h-14 w-full items-center gap-2 px-4 py-3 text-left transition-colors",
-                    hasDetail && "cursor-pointer hover:bg-gold/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none focus-visible:ring-inset",
+                    hasContent && "cursor-pointer hover:bg-gold/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none focus-visible:ring-inset",
                   )}
                 >
                   <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -117,16 +120,30 @@ export function ProgramTimeline({
                       <span className="text-[10px] tracking-wider text-muted-foreground uppercase">{labels.done}</span>
                     ) : null}
                   </span>
-                  {hasDetail ? (
+                  {hasContent ? (
                     <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       {s.image ? <ImageIcon className="size-4 text-gold" aria-hidden /> : null}
-                      <span className="hidden sm:inline">{isOpen ? labels.hideDetails : labels.seeDetails}</span>
+                      <span className="font-semibold text-primary underline decoration-gold underline-offset-4 dark:text-gold">{isOpen ? labels.hideContent : labels.content}</span>
                       <ChevronDown className={cn("size-4 transition-transform duration-300", isOpen && "rotate-180")} aria-hidden />
                     </span>
                   ) : null}
                 </button>
               </h4>
-              {hasDetail ? (
+              {details || s.lead ? (
+                <div className="space-y-2 px-4 pb-4">
+                  {details ? (
+                    <p className="leading-relaxed whitespace-pre-line text-muted-foreground" lang={am && s.detailsAm ? "am" : undefined}>
+                      {details}
+                    </p>
+                  ) : null}
+                  {s.lead ? (
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      <User className="size-3.5 text-gold" /> {labels.lead}: <span className="font-medium text-foreground">{s.lead}</span>
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              {hasContent ? (
                 <div
                   id={panelId}
                   inert={!isOpen}
@@ -140,14 +157,9 @@ export function ProgramTimeline({
                           <img src={s.image} alt={title} loading="lazy" className="mx-auto max-h-[70vh] w-auto max-w-full object-contain" />
                         </a>
                       ) : null}
-                      {details ? (
-                        <p className="leading-relaxed whitespace-pre-line text-foreground/85" lang={am && s.detailsAm ? "am" : undefined}>
-                          {details}
-                        </p>
-                      ) : null}
-                      {s.lead ? (
-                        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <User className="size-4 text-gold" /> {labels.lead}: <span className="font-medium text-foreground">{s.lead}</span>
+                      {content ? (
+                        <p className="py-2 text-center font-heading text-lg leading-loose whitespace-pre-line sm:text-xl" lang={contentAm ? "am" : "en"}>
+                          {content}
                         </p>
                       ) : null}
                     </div>

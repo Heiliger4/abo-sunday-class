@@ -16,6 +16,8 @@ export type Step = {
   detailsEn?: string | null;
   detailsAm?: string | null;
   lead?: string | null;
+  contentEn?: string | null;
+  contentAm?: string | null;
   image?: string | null;
 };
 
@@ -34,6 +36,7 @@ type Labels = {
   stepTitle: string;
   details: string;
   leadLabel: string;
+  contentField: string;
   addImage: string;
   removeImage: string;
   uploading: string;
@@ -50,7 +53,7 @@ const blank = (prev?: Step): Step => {
     const [h, m] = prev.start.split(":").map(Number);
     start = `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   }
-  return { start, end: "", titleEn: "", titleAm: "", detailsEn: "", detailsAm: "", lead: "", image: null };
+  return { start, end: "", titleEn: "", titleAm: "", detailsEn: "", detailsAm: "", lead: "", contentEn: "", contentAm: "", image: null };
 };
 
 export function ProgramForm({
@@ -140,6 +143,10 @@ export function ProgramForm({
                 <Textarea rows={2} placeholder={`${labels.details} (EN)`} value={s.detailsEn ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsEn: e.target.value })} aria-label={`${labels.details} (EN)`} />
                 <Textarea rows={2} lang="am" placeholder={`${labels.details} (አማ)`} value={s.detailsAm ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsAm: e.target.value })} aria-label={`${labels.details} (አማ)`} />
                 <Input placeholder={labels.leadLabel} value={s.lead ?? ""} maxLength={120} onChange={(e) => update(i, { lead: e.target.value })} aria-label={labels.leadLabel} />
+              </div>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <Textarea rows={4} placeholder={`${labels.contentField} (EN)`} value={s.contentEn ?? ""} maxLength={20000} onChange={(e) => update(i, { contentEn: e.target.value })} aria-label={`${labels.contentField} (EN)`} className="max-h-96" />
+                <Textarea rows={4} lang="am" placeholder={`${labels.contentField} (አማ)`} value={s.contentAm ?? ""} maxLength={20000} onChange={(e) => update(i, { contentAm: e.target.value })} aria-label={`${labels.contentField} (አማ)`} className="max-h-96" />
               </div>
               <StepImage url={s.image} labels={labels} onChange={(image) => update(i, { image })} />
             </li>

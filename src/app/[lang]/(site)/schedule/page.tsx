@@ -26,7 +26,7 @@ export default async function SchedulePage() {
   const todays = upcoming.filter((p) => p.date === today);
   const later = upcoming.filter((p) => p.date !== today);
   const am = locale === "am";
-  const labels = { now: t.programs.now, nextUp: t.programs.nextUp, done: t.programs.done, lead: t.programs.lead, seeDetails: t.programs.seeDetails, hideDetails: t.programs.hideDetails };
+  const labels = { now: t.programs.now, nextUp: t.programs.nextUp, done: t.programs.done, lead: t.programs.lead, content: t.programs.content, hideContent: t.programs.hideContent };
 
   return (
     <>
