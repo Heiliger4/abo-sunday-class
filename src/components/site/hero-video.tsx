@@ -17,6 +17,10 @@ type Labels = { play: string; pause: string; mute: string; unmute: string };
  */
 export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster: string; labels: Labels }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  /** What the visitor asked for before the player could listen; applied once it is ready. */
+  const ready = useRef(false);
+  const waiting = useRef<{ play?: boolean; muted?: boolean }>({});
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -45,7 +49,9 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
     // first touch or scroll, so the page itself is ready sooner.
     if (window.matchMedia("(max-width: 767px)").matches) {
       const events = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
-      const go = () => {
+      const go = (e: Event) => {
+        // A tap on the play button is handled by the button itself.
+        if (e.target instanceof Node && controls.current?.contains(e.target)) return;
         off();
         start();
       };
@@ -61,21 +67,67 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
     return () => clearTimeout(id);
   }, []);
 
-  const command = useCallback((func: string) => {
-    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
+  const send = useCallback((message: object) => {
+    frame.current?.contentWindow?.postMessage(JSON.stringify(message), "*");
   }, []);
+  const apply = useCallback(
+    ({ play, muted: mute }: { play?: boolean; muted?: boolean }) => {
+      const run = (func: string) => send({ event: "command", func, args: [] });
+      if (mute !== undefined) run(mute ? "mute" : "unMute");
+      if (play !== undefined) run(play ? "playVideo" : "pauseVideo");
+    },
+    [send],
+  );
 
+  // Talk to the player: commands sent before it is ready are lost, so greet it
+  // until it answers, then apply what was asked and follow its real state.
+  useEffect(() => {
+    if (!mounted) return;
+    const hello = window.setInterval(() => send({ event: "listening", id: "hero" }), 250);
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow || typeof e.data !== "string") return;
+      let data: { event?: string; info?: { playerState?: number } | null };
+      try {
+        data = JSON.parse(e.data);
+      } catch {
+        return;
+      }
+      if (!ready.current && (data.event === "onReady" || data.event === "initialDelivery" || data.event === "infoDelivery")) {
+        ready.current = true;
+        window.clearInterval(hello);
+        apply(waiting.current);
+        waiting.current = {};
+        return;
+      }
+      const state = data.event === "infoDelivery" ? data.info?.playerState : undefined;
+      if (state === 1) setPaused(false);
+      if (state === 2) setPaused(true);
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.clearInterval(hello);
+      window.removeEventListener("message", onMessage);
+      ready.current = false;
+      waiting.current = {};
+    };
+  }, [mounted, send, apply]);
+
+  const ask = (wish: { play?: boolean; muted?: boolean }) => {
+    if (ready.current) apply(wish);
+    else waiting.current = { ...waiting.current, ...wish };
+  };
   const togglePlay = () => {
     if (!mounted) {
       setMounted(true);
       setPaused(false);
       return;
     }
-    command(playing ? "pauseVideo" : "playVideo");
+    ask({ play: !playing });
     setPaused(playing);
   };
   const toggleMute = () => {
-    command(muted ? "unMute" : "mute");
+    // Some browsers pause a video when its sound comes on, so ask it to keep playing.
+    ask(muted && playing ? { muted: false, play: true } : { muted: !muted });
     setMuted(!muted);
   };
 
@@ -124,7 +176,7 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
         ) : null}
       </div>
 
-      <div className="absolute right-4 bottom-20 z-20 flex gap-2 sm:right-8 sm:bottom-24">
+      <div ref={controls} className="absolute right-4 bottom-20 z-20 flex gap-2 sm:right-8 sm:bottom-24">
         <button
           type="button"
           onClick={togglePlay}
