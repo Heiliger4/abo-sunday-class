@@ -26,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entry("/announcements", 0.7, "daily"),
     ...entry("/blog", 0.8, "daily"),
     ...entry("/schedule", 0.7, "daily"),
+    ...entry("/calendar", 0.9, "weekly"),
     ...entry("/memorial/mesfin-ayalew", 0.5, "yearly"),
     ...posts.flatMap((p) => entry(`/blog/${p.slug}`, 0.6, "monthly", p.updatedAt)),
     ...courses

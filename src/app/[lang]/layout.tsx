@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { OG_IMAGE, SITE_URL } from "@/lib/seo";
+import { ogImage, SITE_URL } from "@/lib/seo";
 import { Cormorant_Garamond, Inter, Noto_Sans_Ethiopic, Noto_Serif_Ethiopic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -62,11 +62,11 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
       siteName: name,
       title: `${name} · ${tagline}`,
       description: t.meta.description,
-      images: [OG_IMAGE],
+      images: [ogImage(locale)],
       type: "website",
       locale: locale === "am" ? "am_ET" : "en_US",
     },
-    twitter: { card: "summary_large_image", title: name, description: t.meta.description, images: [OG_IMAGE.url] },
+    twitter: { card: "summary_large_image", title: name, description: t.meta.description, images: [ogImage(locale).url] },
     robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
     icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
     manifest: "/manifest.webmanifest",
@@ -75,10 +75,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f9f6ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#141a2e" },
-  ],
+  themeColor: "#f9f6ee",
+  colorScheme: "light dark",
 };
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {

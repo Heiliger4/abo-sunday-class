@@ -11,6 +11,7 @@ type Labels = { play: string; pause: string; mute: string; unmute: string };
  * 1. A local poster paints instantly (LCP) with a slow Ken Burns drift.
  * 2. Once the page is idle, the YouTube player is mounted (privacy-enhanced domain),
  *    muted and looping, then cross-faded in. No recommendations, no branding chrome.
+ *    On phones it waits for the first touch or scroll.
  * 3. On Save-Data or reduced-motion, the video only loads when the visitor presses play.
  */
 export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster: string; labels: Labels }) {
@@ -26,6 +27,18 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (conn?.saveData || reduce) return; // load only when the visitor presses play
     const start = () => setMounted(true);
+    // Phones: the poster shows first and the player (about 1 MB) waits for the
+    // first touch or scroll, so the page itself is ready sooner.
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      const events = ["pointerdown", "touchstart", "scroll", "keydown"] as const;
+      const go = () => {
+        off();
+        start();
+      };
+      const off = () => events.forEach((e) => window.removeEventListener(e, go));
+      events.forEach((e) => window.addEventListener(e, go, { passive: true }));
+      return off;
+    }
     if ("requestIdleCallback" in window) {
       const id = window.requestIdleCallback(start, { timeout: 2500 });
       return () => window.cancelIdleCallback(id);
@@ -97,7 +110,7 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
         ) : null}
       </div>
 
-      <div className="absolute right-4 bottom-6 z-20 flex gap-2 sm:right-8 sm:bottom-8">
+      <div className="absolute right-4 bottom-20 z-20 flex gap-2 sm:right-8 sm:bottom-24">
         <button
           type="button"
           onClick={togglePlay}

@@ -11,7 +11,7 @@ export default async function ProfilePage() {
   return (
     <>
       <PageHeader title={t.profile.title} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.4fr]">
         <Panel>
           <div className="flex items-center gap-4">
             <Avatar className="size-16 ring-2 ring-gold/50">

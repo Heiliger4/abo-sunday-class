@@ -14,7 +14,7 @@ export default async function StudentQuizzes() {
     <>
       <PageHeader title={t.portal.sidebar.exams} />
       {quizzes.length === 0 ? <EmptyState title={t.common.noResults} /> : null}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {quizzes.map((q, i) => {
           const c = course.get(q.courseId);
           return (

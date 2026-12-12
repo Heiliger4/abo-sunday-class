@@ -71,7 +71,7 @@ export function Navbar({
         "fixed inset-x-0 top-0 z-50 transition-all duration-500",
         transparent
           ? "bg-transparent py-4"
-          : "border-b border-border/60 bg-background/80 py-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl",
+          : "border-b border-border/60 bg-background/95 py-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl",
       )}
     >
       {/* scroll progress (CSS scroll-timeline, no JS) */}

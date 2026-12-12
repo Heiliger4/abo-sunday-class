@@ -1,3 +1,4 @@
+import { mapPlace } from "@/lib/maps";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ import {
 import { nextScheduleIndex, upcomingFeasts, type FeastOccurrence } from "@/lib/calendar";
 import { GALLERY } from "@/lib/gallery";
 import { toGeez } from "@/lib/geez";
-import { jsonLd, pageSeo } from "@/lib/seo";
+import { jsonLd, pageSeo, SITE_URL } from "@/lib/seo";
 import { parseYouTubeId } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +146,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
       />
       <Embers />
 
-      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-24 pb-44 text-center">
+      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-24 pb-36 text-center sm:pb-44">
         <div style={{ "--i": 0 } as React.CSSProperties} className="relative mb-8">
           <span className="absolute inset-0 -z-10 rounded-full bg-gold/30 blur-3xl" />
           <EthiopianCross animated className="glow size-24 text-gold sm:size-28" strokeWidth={1.8} />
@@ -169,7 +170,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
                 "inline-block motion-safe:animate-[fade-up_1.1s_cubic-bezier(0.16,1,0.3,1)_both]",
                 i >= 2 && "text-gold-gradient motion-safe:animate-[fade-up_1.1s_cubic-bezier(0.16,1,0.3,1)_both,shimmer_6s_ease-in-out_2s_infinite]",
               )}
-              style={{ animationDelay: `${450 + i * 120}ms` }}
+              style={{ animationDelay: `${150 + i * 70}ms` }}
             >
               {w}
               {i < words.length - 1 ? " " : ""}
@@ -383,7 +384,7 @@ function Programs({
   programs: Awaited<ReturnType<typeof getPrograms>>;
 }) {
   return (
-    <section id="programs" className="relative scroll-mt-20 py-24 sm:py-32">
+    <section id="programs" className="cv relative scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.programsEyebrow} title={t.home.programsTitle} />
         <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -414,7 +415,7 @@ function Programs({
 
 function Growth({ t }: { t: Dictionary }) {
   return (
-    <section className="relative overflow-hidden bg-night py-24 text-white sm:py-32">
+    <section className="cv relative overflow-hidden bg-night py-24 text-white sm:py-32">
       <div className="absolute inset-0 opacity-25" aria-hidden>
         <Image src="/images/aksum-stelae.jpg" alt="" fill sizes="100vw" quality={60} className="parallax-img object-cover blur-[2px]" />
       </div>
@@ -483,7 +484,7 @@ function Courses({
   courses: Awaited<ReturnType<typeof getPublishedOnlineCourses>>;
 }) {
   return (
-    <section className="bg-parchment py-24 sm:py-32">
+    <section className="cv bg-parchment py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <SectionHeading eyebrow={t.home.coursesEyebrow} title={t.home.coursesTitle} align="left" />
@@ -512,7 +513,7 @@ function Courses({
 /* ───────────────────────────────── Structured data (SEO) ───────────────────────────────── */
 
 function JsonLd({ s, t, locale, feasts }: { s: SiteSettings; t: Dictionary; locale: Locale; feasts: FeastOccurrence[] }) {
-  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const base = SITE_URL;
   const url = locale === "am" ? `${base}/am` : `${base}/`;
   const geo = siteCoords(s);
   const sameAs = [s.facebook, s.youtube, s.telegram, s.tiktok].filter(Boolean);
@@ -531,7 +532,7 @@ function JsonLd({ s, t, locale, feasts }: { s: SiteSettings; t: Dictionary; loca
     url,
     image: [`${base}/images/church-facade.jpg`, `${base}/images/church-gate.jpg`],
     address,
-    ...(geo ? { geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lng }, hasMap: `https://www.openstreetmap.org/?mlat=${geo.lat}&mlon=${geo.lng}#map=17/${geo.lat}/${geo.lng}` } : {}),
+    ...(geo ? { geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lng }, hasMap: mapPlace(geo) } : {}),
     ...(s.phone ? { telephone: s.phone } : {}),
     sameAs,
   };
@@ -542,8 +543,8 @@ function JsonLd({ s, t, locale, feasts }: { s: SiteSettings; t: Dictionary; loca
     alternateName: [s.nameEn, s.nameAm],
     description: pick(locale, s.aboutEn, s.aboutAm),
     url,
-    logo: `${base}/icon.svg`,
-    image: `${base}/og.jpg`,
+    logo: `${base}/icon-512.png`,
+    image: `${base}/og-${locale}.jpg`,
     address,
     parentOrganization: { "@id": `${base}/#church` },
     ...(s.email ? { email: s.email } : {}),
@@ -707,7 +708,7 @@ function Saint({ t }: { t: Dictionary }) {
 
 function Schedule({ t, locale, items, next }: { t: Dictionary; locale: Locale; items: ScheduleItem[]; next: number }) {
   return (
-    <section id="schedule" className="bg-parchment relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="schedule" className="cv bg-parchment relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
       <div className="bg-lattice pointer-events-none absolute inset-0 opacity-40" aria-hidden />
       <div className="relative mx-auto grid max-w-7xl items-start gap-14 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:px-8">
         <div className="lg:sticky lg:top-28">
@@ -769,7 +770,7 @@ function Feasts({ t, locale, occ }: { t: Dictionary; locale: Locale; occ: FeastO
   const by = new Map(occ.map((o) => [o.key, o]));
   const nextKey = occ[0]?.key;
   return (
-    <section id="feasts" className="relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="feasts" className="cv relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.feastsEyebrow} title={t.home.feastsTitle} />
         <p className="mx-auto mt-6 max-w-2xl text-center leading-relaxed text-muted-foreground" data-reveal>
@@ -818,6 +819,11 @@ function Feasts({ t, locale, occ }: { t: Dictionary; locale: Locale; occ: FeastO
             );
           })}
         </div>
+        <div className="mt-10 text-center">
+          <Link href={lp(locale, "/calendar")} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-primary px-6 font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90">
+            <CalendarHeart className="size-5" /> {t.cal.homeLink}
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -829,7 +835,7 @@ function Gallery({ t, locale }: { t: Dictionary; locale: Locale }) {
   const photos = GALLERY.map((g) => ({ id: g.id, src: g.src, w: g.w, h: g.h, caption: pick(locale, g.en, g.am), credit: g.credit }));
   const credited = photos.filter((p) => p.credit);
   return (
-    <section id="gallery" className="relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="gallery" className="cv relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.galleryEyebrow} title={t.home.galleryTitle} />
         <p className="mx-auto mt-6 mb-12 max-w-2xl text-center leading-relaxed text-muted-foreground" data-reveal>
@@ -894,7 +900,7 @@ function Gallery({ t, locale }: { t: Dictionary; locale: Locale }) {
 function VerseBand({ t }: { t: Dictionary }) {
   const n = t.home.verses.length;
   return (
-    <section className="relative overflow-hidden bg-night py-20 text-white sm:py-28" aria-label={t.home.growthEyebrow}>
+    <section className="cv relative overflow-hidden bg-night py-20 text-white sm:py-28" aria-label={t.home.growthEyebrow}>
       <div className="starfield pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <EthiopianCross className="pointer-events-none absolute top-1/2 left-1/2 size-[36rem] -translate-x-1/2 -translate-y-1/2 text-gold/[0.05]" strokeWidth={0.8} />
       <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
@@ -920,7 +926,7 @@ function VerseBand({ t }: { t: Dictionary }) {
 
 function Faq({ t }: { t: Dictionary }) {
   return (
-    <section id="faq" className="relative scroll-mt-20 py-24 sm:py-32">
+    <section id="faq" className="cv relative scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto grid max-w-7xl items-start gap-14 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="lg:sticky lg:top-28">
           <SectionHeading eyebrow={t.home.faqEyebrow} title={t.home.faqTitle} align="left" />
@@ -963,7 +969,7 @@ function Faq({ t }: { t: Dictionary }) {
 
 function LatestPosts({ t, locale, posts }: { t: Dictionary; locale: Locale; posts: Post[] }) {
   return (
-    <section id="blog" className="relative scroll-mt-20 py-24 sm:py-32">
+    <section id="blog" className="cv relative scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.blog.latestEyebrow} title={t.blog.latestTitle} />
         <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -993,7 +999,7 @@ function Announcements({
   items: Awaited<ReturnType<typeof getPublicAnnouncements>>;
 }) {
   return (
-    <section className="bg-parchment relative overflow-hidden py-24 sm:py-32">
+    <section className="cv bg-parchment relative overflow-hidden py-24 sm:py-32">
       <div className="bg-lattice pointer-events-none absolute inset-0 opacity-50" aria-hidden />
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.announcementsEyebrow} title={t.home.announcementsTitle} />
@@ -1026,7 +1032,7 @@ function Announcements({
 
 function CallToAction({ t, locale }: { t: Dictionary; locale: Locale }) {
   return (
-    <section className="relative overflow-hidden py-24 sm:py-28">
+    <section className="cv relative overflow-hidden py-24 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div
           data-reveal="zoom"

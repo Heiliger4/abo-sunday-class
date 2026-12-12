@@ -2,7 +2,7 @@ import Link from "next/link";
 import { and, desc, eq, gt, ilike, or, sql, type SQL } from "drizzle-orm";
 import { ExternalLink, NotebookPen, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { ConfirmAction } from "@/components/portal/forms";
-import { selectClass } from "@/components/portal/fields";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { EmptyState, PageHeader, Pagination, Pill } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,28 +76,9 @@ export default async function PostsAdmin({ searchParams }: PageProps<"/[lang]/po
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} placeholder={t.blog.searchPlaceholder} className="pl-9" aria-label={t.blog.search} />
         </div>
-        <select name="status" defaultValue={status} className={`${selectClass} w-40`} aria-label={t.common.status}>
-          <option value="">{t.common.all}</option>
-          <option value="published">{t.blog.statusPublished}</option>
-          <option value="scheduled">{t.blog.statusScheduled}</option>
-          <option value="draft">{t.blog.statusDraft}</option>
-        </select>
-        <select name="category" defaultValue={category} className={`${selectClass} w-44`} aria-label={t.blog.category}>
-          <option value="">{t.blog.allCategories}</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {pick(locale, c.nameEn, c.nameAm)}
-            </option>
-          ))}
-        </select>
-        <select name="author" defaultValue={author} className={`${selectClass} w-44`} aria-label={t.blog.author}>
-          <option value="">{t.blog.allAuthors}</option>
-          {authors.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+        <SelectMenu name="status" defaultValue={status} placeholder={t.common.all} options={[{ value: "published", label: t.blog.statusPublished }, { value: "scheduled", label: t.blog.statusScheduled }, { value: "draft", label: t.blog.statusDraft }]} className="w-full sm:w-40" aria-label={t.common.status} />
+        <SelectMenu name="category" defaultValue={category} placeholder={t.blog.allCategories} options={categories.map((c) => ({ value: c.id, label: pick(locale, c.nameEn, c.nameAm) }))} className="w-full sm:w-44" aria-label={t.blog.category} />
+        <SelectMenu name="author" defaultValue={author} placeholder={t.blog.allAuthors} options={authors.map((a) => ({ value: a.id, label: a.name }))} className="w-full sm:w-44" aria-label={t.blog.author} />
         <Button type="submit" variant="outline">
           {t.common.filter}
         </Button>

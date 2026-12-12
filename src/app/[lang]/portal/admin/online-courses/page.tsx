@@ -30,7 +30,7 @@ export default async function OnlineCoursesAdmin() {
         }
       />
       {courses.length === 0 ? <EmptyState title={t.courses.empty} icon={<Video className="size-8" />} /> : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {courses.map(({ c, lessons }) => (
           <Link
             key={c.id}

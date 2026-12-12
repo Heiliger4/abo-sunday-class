@@ -60,7 +60,7 @@ export default async function AnnouncementsPortal() {
               submitLabel={t.common.create}
               trigger={<Button><Plus className="size-4" />{t.teacher.newAnnouncement}</Button>}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TextField label={`${t.common.title} (EN)`} name="titleEn" required />
                 <TextField label={`${t.common.title} (አማ)`} name="titleAm" />
                 <TextAreaField label={`${t.teacher.body} (EN)`} name="bodyEn" rows={4} />

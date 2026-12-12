@@ -11,7 +11,7 @@ export default async function TeacherStudents() {
     <>
       <PageHeader title={t.portal.sidebar.students} />
       {sections.length === 0 ? <EmptyState title={t.portal.empty.courses} /> : null}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {sections.map((s, i) => (
           <Panel
             key={s.id}

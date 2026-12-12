@@ -6,7 +6,7 @@ export function OnlineCourseFields({ t, c }: { t: Dictionary; c?: typeof schema.
   return (
     <>
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label={`${t.common.title} (EN)`} name="titleEn" defaultValue={c?.titleEn} required />
         <TextField label={`${t.common.title} (አማ)`} name="titleAm" defaultValue={c?.titleAm ?? ""} />
         <TextAreaField label={`${t.common.description} (EN)`} name="descriptionEn" defaultValue={c?.descriptionEn} rows={3} />

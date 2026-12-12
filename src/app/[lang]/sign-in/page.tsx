@@ -1,3 +1,4 @@
+import { mapDirections } from "@/lib/maps";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export default async function SignInPage() {
   const address = locale === "am" ? s.addressAm || s.address : s.address;
   const geo = siteCoords(s);
   const directions = geo
-    ? `https://www.google.com/maps/dir/?api=1&destination=${geo.lat},${geo.lng}`
+    ? mapDirections(geo)
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">

@@ -87,7 +87,7 @@ async function PostContent({ params }: { params: PageProps<"/[lang]/blog/[slug]"
                 "@type": "BlogPosting",
                 headline: title,
                 description: pick(locale, post.excerptEn, post.excerptAm),
-                image: post.coverUrl ? `${SITE_URL}${post.coverUrl}` : `${SITE_URL}/og.jpg`,
+                image: post.coverUrl ? `${SITE_URL}${post.coverUrl}` : `${SITE_URL}/og-${locale}.jpg`,
                 datePublished: post.publishedAt?.toISOString(),
                 dateModified: post.updatedAt.toISOString(),
                 author: author ? { "@type": "Person", name: author } : undefined,

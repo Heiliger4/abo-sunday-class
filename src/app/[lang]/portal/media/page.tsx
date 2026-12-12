@@ -36,7 +36,7 @@ export default async function MediaDashboard() {
           </div>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard index={0} label={t.blog.statusPublished} value={pub.n} icon={<NotebookPen className="size-5" />} />
         <StatCard index={1} label={t.blog.statusDraft} value={drafts.n} icon={<FilePen className="size-5" />} tone="gold" />
         <StatCard index={2} label={t.programs.upcoming} value={programs.n} icon={<CalendarDays className="size-5" />} tone="green" />

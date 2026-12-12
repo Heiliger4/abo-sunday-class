@@ -29,7 +29,7 @@ export default async function StudentDashboard() {
   return (
     <>
       <PageHeader title={`${t.portal.welcome}, ${displayName(locale, user).split(" ")[0]}`} subtitle={t.portal.greeting} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard index={0} label={t.portal.stats.courses} value={courses.length} icon={<Library className="size-5" />} />
         <StatCard index={1} label={t.student.assignmentsDone} value={`${submitted}/${assignments.length}`} icon={<ClipboardList className="size-5" />} tone="gold" />
         <StatCard index={2} label={t.portal.stats.attendanceRate} value={rate === null ? "-" : `${rate}%`} icon={<CalendarCheck className="size-5" />} tone="green" />
@@ -114,7 +114,7 @@ export default async function StudentDashboard() {
       {courses.length === 0 ? (
         <EmptyState title={t.portal.empty.studentCourses} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {courses.map((c, i) => (
             <CourseCard key={c.id} c={c} index={i} locale={locale} href={p(`/student/courses/${c.id}`)} meta={c.teacherName ? <Pill>{c.teacherName}</Pill> : null} />
           ))}

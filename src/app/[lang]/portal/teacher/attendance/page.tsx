@@ -1,7 +1,7 @@
 import Form from "next/form";
 import { and, count, desc, eq } from "drizzle-orm";
 import { AttendanceGrid } from "@/components/portal/attendance-grid";
-import { selectClass } from "@/components/portal/fields";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { ActionForm, SubmitButton } from "@/components/portal/forms";
 import { EmptyState, PageHeader, Panel } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
@@ -45,19 +45,13 @@ export default async function AttendancePage({ searchParams }: PageProps<"/[lang
     <>
       <PageHeader title={t.teacher.attendance} />
       <Form action={p("/teacher/attendance")} className="mb-5 flex flex-wrap gap-2">
-        <select name="section" defaultValue={sectionId} className={`${selectClass} max-w-xs`} aria-label={t.academic.section}>
-          {sections.map((s) => (
-            <option key={s.id} value={s.id}>
-              {pick(locale, s.levelName, s.levelNameAm)} · {s.name}
-            </option>
-          ))}
-        </select>
+        <SelectMenu name="section" defaultValue={sectionId} options={sections.map((s) => ({ value: s.id, label: `${pick(locale, s.levelName, s.levelNameAm)} · ${s.name}` }))} submitOnChange className="sm:max-w-xs" aria-label={t.academic.section} />
         <Input type="date" name="date" defaultValue={date} className="w-44" aria-label={t.common.date} />
         <Button type="submit" variant="secondary">
           {t.common.open}
         </Button>
       </Form>
-      <div className="grid gap-6 xl:grid-cols-[1fr_280px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_280px]">
         <div>
           <h2 className="mb-3 font-heading text-xl font-semibold">{formatDate(locale, date, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}</h2>
           {roster.length === 0 ? (

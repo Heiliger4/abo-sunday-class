@@ -1,3 +1,4 @@
+import { mapDirections } from "@/lib/maps";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BellRing, CalendarClock, CalendarDays, ChevronDown, MapPin, Megaphone, NotebookPen, Phone, Pin } from "lucide-react";
@@ -41,7 +42,7 @@ export default async function AnnouncementsPage() {
   const general = rest.filter((a) => !a.eventDate);
   const past = rest.filter((a) => a.eventDate && a.eventDate < today);
   const coords = siteCoords(site);
-  const directions = coords ? `https://www.google.com/maps/dir/?api=1&destination=${coords.lat},${coords.lng}` : null;
+  const directions = coords ? mapDirections(coords) : null;
 
   return (
     <>

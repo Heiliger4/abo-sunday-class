@@ -25,7 +25,7 @@ export default async function OnlineCourseEditor({ params }: PageProps<"/[lang]/
       <input type="hidden" name="courseId" value={c.id} />
       {l ? <input type="hidden" name="id" value={l.id} /> : null}
       <TextField label={t.online.videoUrl} name="videoUrl" defaultValue={l?.videoUrl} required placeholder="https://www.youtube.com/watch?v=…" />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label={`${t.common.title} (EN)`} name="titleEn" defaultValue={l?.titleEn} required />
         <TextField label={`${t.common.title} (አማ)`} name="titleAm" defaultValue={l?.titleAm ?? ""} />
         <TextAreaField label={`${t.online.summary} (EN)`} name="summaryEn" defaultValue={l?.summaryEn ?? ""} rows={3} />

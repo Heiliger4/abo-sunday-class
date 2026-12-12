@@ -13,6 +13,7 @@
   --font-ethiopic: var(--font-ethiopic-serif), var(--font-ethiopic-sans), serif;
   --font-mono: ui-monospace, SFMono-Regular, monospace;
 
+  --color-fast: var(--fast);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
   --color-burgundy: var(--burgundy);
@@ -74,6 +75,7 @@
   --burgundy: oklch(0.44 0.075 20);
   --wine-deep: oklch(0.34 0.06 18);
   --gold: oklch(0.76 0.095 80);
+  --fast: oklch(0.44 0.14 315);
   --gold-foreground: oklch(0.24 0.035 60);
   --liturgical-green: oklch(0.5 0.07 155);
   /* Deep lapis, the night-blue of Ethiopian church ceilings and the Theotokos' mantle. */
@@ -120,6 +122,7 @@
   --burgundy: oklch(0.6 0.1 20);
   --wine-deep: oklch(0.3 0.055 18);
   --gold: oklch(0.8 0.1 80);
+  --fast: oklch(0.74 0.11 315);
   --gold-foreground: oklch(0.2 0.03 60);
   --liturgical-green: oklch(0.64 0.09 155);
   --night: oklch(0.19 0.035 264);
@@ -231,7 +234,7 @@
   background:
     linear-gradient(var(--gold), var(--gold)) top / 100% 2px no-repeat,
     linear-gradient(var(--gold), var(--gold)) bottom / 100% 2px no-repeat,
-    url("/images/art/angels-strip.jpg") left center / auto 100% repeat-x;
+    url("/images/art/angels-strip.webp") left center / auto 100% repeat-x;
   background-color: #2a1a10;
   box-shadow: inset 0 0 18px oklch(0 0 0 / 0.45);
 }
@@ -335,8 +338,26 @@
 /* Hero entrance: children with --i stagger in. */
 .stagger > * {
   animation: fade-up 1s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--i, 0) * 140ms + 200ms);
+  animation-delay: calc(var(--i, 0) * 90ms + 60ms);
 }
+/* Phones: no blur (costly to paint) and a quicker entrance. */
+@media (max-width: 767px) {
+  .stagger > * { animation-name: rise; animation-duration: 0.6s; animation-delay: calc(var(--i, 0) * 50ms); }
+  .stagger h1 span { animation: rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .js [data-reveal] { filter: none !important; }
+}
+@keyframes rise {
+  from { transform: translateY(14px); } /* never hidden, so text paints at once */
+}
+
+/* Sections below the fold are laid out and painted only as they come near. */
+.cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1000px;
+}
+
+/* English pages hold only a few Ge'ez words, so one Ethiopic font is enough. */
+html[lang="en"] { --font-ethiopic-sans: var(--font-ethiopic-serif); }
 
 /* Scroll reveal (toggled by <Reveal>). Content stays visible without JS. */
 .js [data-reveal] {
@@ -610,11 +631,6 @@
 @media (prefers-reduced-motion: reduce) {
   .board-card, .polaroid { transition: none; }
   .pin-drop, .pin-pop, .camera-flash, .thread-draw path, .slate-clap, .board-spot::before { animation: none; }
-}
-
-/* Tone the OpenStreetMap tiles to sit quietly in the night-blue footer. */
-.map-tone {
-  filter: invert(0.92) hue-rotate(185deg) saturate(0.55) brightness(0.92) contrast(0.92);
 }
 
 /* ─────────────────────────────── Candle (weekly schedule) ─────────────────────────────── */

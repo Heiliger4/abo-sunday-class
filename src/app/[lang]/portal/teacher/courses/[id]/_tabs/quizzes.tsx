@@ -32,7 +32,7 @@ export async function QuizzesTab({ ctx: { t, locale, p }, course }: { ctx: Ctx; 
           <input type="hidden" name="courseId" value={course.id} />
           <TextField label={t.common.title} name="title" required />
           <TextAreaField label={t.common.description} name="description" rows={3} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField label={t.teacher.opens} name="opensAt" type="datetime-local" />
             <TextField label={t.teacher.closes} name="closesAt" type="datetime-local" />
             <TextField label={t.teacher.timeLimit} name="timeLimitMinutes" type="number" min={1} />
@@ -41,7 +41,7 @@ export async function QuizzesTab({ ctx: { t, locale, p }, course }: { ctx: Ctx; 
         </FormDialog>
       </div>
       {quizzes.length === 0 ? <EmptyState title={t.common.noResults} icon={<FileQuestion className="size-8" />} /> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {quizzes.map((q) => (
           <Link
             key={q.id}

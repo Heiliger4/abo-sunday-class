@@ -58,7 +58,7 @@ export default async function AdminDashboard() {
         title={`${t.portal.welcome}, ${displayName(locale, user).split(" ")[0]}`}
         subtitle={year ? `${t.academic.year}: ${year.name}` : t.portal.empty.noCurrentYear}
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard index={0} label={t.portal.stats.students} value={by.student ?? 0} icon={<GraduationCap className="size-5" />} />
         <StatCard index={1} label={t.portal.stats.teachers} value={by.teacher ?? 0} icon={<Users className="size-5" />} tone="gold" />
         <StatCard index={2} label={t.portal.stats.sections} value={sections.n} icon={<Library className="size-5" />} tone="green" />

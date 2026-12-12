@@ -21,7 +21,7 @@ export default async function StudentAttendance() {
         <EmptyState title={t.portal.empty.attendance} icon={<CalendarCheck className="size-8" />} />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard index={0} label={t.portal.stats.attendanceRate} value={`${rate}%`} icon={<CalendarCheck className="size-5" />} tone="green" />
             <StatCard index={1} label={t.teacher.present} value={present} icon={<CalendarCheck className="size-5" />} />
             <StatCard index={2} label={t.teacher.lateStatus} value={late} icon={<CalendarCheck className="size-5" />} tone="gold" />

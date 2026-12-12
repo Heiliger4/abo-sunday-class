@@ -21,7 +21,7 @@ export function AssignmentFields({
       {a ? <input type="hidden" name="id" value={a.id} /> : null}
       <TextField label={t.common.title} name="title" defaultValue={a?.title} required />
       <TextAreaField label={t.teacher.instructions} name="instructions" defaultValue={a?.instructions} rows={5} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label={t.teacher.due} name="dueAt" type="datetime-local" defaultValue={toAddisInput(a?.dueAt)} />
         <TextField label={t.teacher.maxScore} name="maxScore" type="number" min={1} step="0.5" defaultValue={a ? Number(a.maxScore) : 10} required />
       </div>

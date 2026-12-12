@@ -1,7 +1,8 @@
+import { SelectMenu } from "@/components/ui/select-menu";
 import Form from "next/form";
 import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { KeyRound, Pencil, Plus, Power, Search } from "lucide-react";
-import { selectClass, SelectField, TextField } from "@/components/portal/fields";
+import { SelectField, TextField } from "@/components/portal/fields";
 import { ConfirmAction, FormDialog } from "@/components/portal/forms";
 import { PasswordField } from "@/components/portal/password-field";
 import { EmptyState, PageHeader, Pagination, Pill } from "@/components/portal/ui";
@@ -80,7 +81,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
               </Button>
             }
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label={t.users.fullName} name="name" required autoComplete="off" />
               <TextField label={t.users.fullNameAm} name="nameAm" lang="am" autoComplete="off" />
               <TextField
@@ -112,23 +113,9 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} placeholder={t.common.search} className="pl-9" />
         </div>
-        <select name="role" defaultValue={role} className={`${selectClass} w-40`} aria-label={t.users.role}>
-          <option value="">{t.common.all}</option>
-          {roleOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <select name="status" defaultValue={status} className={`${selectClass} w-36`} aria-label={t.common.status}>
-          <option value="">{t.common.all}</option>
-          <option value="active">{t.common.active}</option>
-          <option value="inactive">{t.users.deactivated}</option>
-        </select>
-        <select name="sort" defaultValue={sort} className={`${selectClass} w-36`} aria-label="Sort">
-          <option value="name">A → Z</option>
-          <option value="new">{t.users.lastLogin} ↓</option>
-        </select>
+        <SelectMenu name="role" defaultValue={role} options={roleOptions} placeholder={t.common.all} className="w-full sm:w-40" aria-label={t.users.role} />
+        <SelectMenu name="status" defaultValue={status} placeholder={t.common.all} options={[{ value: "active", label: t.common.active }, { value: "inactive", label: t.users.deactivated }]} className="w-[calc(50%-0.25rem)] sm:w-36" aria-label={t.common.status} />
+        <SelectMenu name="sort" defaultValue={sort} options={[{ value: "name", label: "A → Z" }, { value: "new", label: `${t.users.lastLogin} ↓` }]} className="w-[calc(50%-0.25rem)] sm:w-40" aria-label="Sort" />
         <Button type="submit" variant="secondary">
           {t.common.filter}
         </Button>

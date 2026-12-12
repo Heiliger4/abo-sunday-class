@@ -1,8 +1,8 @@
+import { SelectMenu } from "@/components/ui/select-menu";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, Hash, Search, X } from "lucide-react";
-import { AutoSubmitForm } from "@/components/site/auto-submit";
 import { PageHero } from "@/components/site/page-hero";
 import { PostCard } from "@/components/site/post-card";
 import { getDictionary, lp, pick, type Dictionary, type Locale } from "@/i18n";
@@ -76,10 +76,10 @@ async function BlogResults({ searchParams, t, locale }: { searchParams: Promise<
     <>
       {/* Filter bar */}
       <div className="mb-10 space-y-5" data-reveal>
-        <AutoSubmitForm action={base} className="flex flex-wrap items-center gap-2">
+        <form action={base} role="search" className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           {f.category ? <input type="hidden" name="category" value={f.category} /> : null}
           {f.tag ? <input type="hidden" name="tag" value={f.tag} /> : null}
-          <div className="relative min-w-60 flex-1">
+          <div className="relative col-span-2 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               name="q"
@@ -89,23 +89,12 @@ async function BlogResults({ searchParams, t, locale }: { searchParams: Promise<
               className="h-11 w-full rounded-md border border-border bg-card pr-3 pl-9 text-sm shadow-sm outline-none focus:border-gold focus:ring-2 focus:ring-gold/30"
             />
           </div>
-          <select name="author" defaultValue={f.author ?? ""} aria-label={t.blog.author} className="h-11 rounded-md border border-border bg-card px-3 text-sm shadow-sm">
-            <option value="">{t.blog.allAuthors}</option>
-            {facets.authors.map((a) => (
-              <option key={a.id} value={a.id}>
-                {locale === "am" && a.nameAm ? a.nameAm : a.name} ({a.n})
-              </option>
-            ))}
-          </select>
-          <select name="sort" defaultValue={f.sort} aria-label={t.blog.sort} className="h-11 rounded-md border border-border bg-card px-3 text-sm shadow-sm">
-            <option value="new">{t.blog.sortNew}</option>
-            <option value="old">{t.blog.sortOld}</option>
-            <option value="read">{t.blog.sortRead}</option>
-          </select>
-          <button type="submit" className="h-11 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90">
+          <SelectMenu name="author" size="lg" submitOnChange defaultValue={f.author ?? ""} placeholder={t.blog.allAuthors} options={facets.authors.map((a) => ({ value: a.id, label: `${locale === "am" && a.nameAm ? a.nameAm : a.name} (${a.n})` }))} className="w-full min-w-0 sm:w-44" aria-label={t.blog.author} />
+          <SelectMenu name="sort" size="lg" submitOnChange defaultValue={f.sort} options={[{ value: "new", label: t.blog.sortNew }, { value: "old", label: t.blog.sortOld }, { value: "read", label: t.blog.sortRead }]} className="w-full min-w-0 sm:w-40" aria-label={t.blog.sort} />
+          <button type="submit" className="col-span-2 h-11 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90">
             {t.common.search}
           </button>
-        </AutoSubmitForm>
+        </form>
 
         {facets.categories.length ? (
           <nav aria-label={t.blog.category} className="flex flex-wrap gap-2">

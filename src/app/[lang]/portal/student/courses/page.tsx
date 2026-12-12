@@ -10,7 +10,7 @@ export default async function StudentCourses() {
     <>
       <PageHeader title={t.student.myCourses} />
       {courses.length === 0 ? <EmptyState title={t.portal.empty.studentCourses} /> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {courses.map((c, i) => (
           <CourseCard key={c.id} c={c} index={i} locale={locale} href={p(`/student/courses/${c.id}`)} meta={c.teacherName ? <Pill>{t.student.teacher}: {c.teacherName}</Pill> : null} />
         ))}

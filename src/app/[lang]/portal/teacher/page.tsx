@@ -42,7 +42,7 @@ export default async function TeacherDashboard() {
   return (
     <>
       <PageHeader title={`${t.portal.welcome}, ${displayName(locale, user).split(" ")[0]}`} subtitle={t.portal.greeting} />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard index={0} label={t.portal.stats.courses} value={courses.length} icon={<Library className="size-5" />} />
         <StatCard index={1} label={t.portal.stats.students} value={students[0]?.n ?? 0} icon={<Users className="size-5" />} tone="gold" />
         <StatCard index={2} label={t.portal.stats.pendingSubmissions} value={pendingTotal} icon={<ClipboardCheck className="size-5" />} tone="green" />
@@ -51,7 +51,7 @@ export default async function TeacherDashboard() {
       {courses.length === 0 ? (
         <EmptyState title={t.portal.empty.courses} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {courses.map((c, i) => (
             <CourseCard key={c.id} c={c} index={i} locale={locale} href={p(`/teacher/courses/${c.id}`)} />
           ))}

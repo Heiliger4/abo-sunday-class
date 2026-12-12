@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
 import { lp, type Locale } from "@/i18n";
+import { SITE_URL } from "@/lib/site-url";
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-export const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630, alt: "Saris Abo Sunday School · Debre Genet Abune Gebre Menfes Kidus Church" };
+export { SITE_URL };
+/** The share card, one per language (1200 × 630, under 300 KB so WhatsApp shows it). */
+export const ogImage = (locale: Locale) => ({
+  url: `/og-${locale}.jpg`,
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: locale === "am" ? "ሳሪስ አቦ ሰንበት ትምህርት ቤት" : "Saris Abo Sunday School",
+});
 
 /** Canonical + hreflang alternates + Open Graph/Twitter for a public page. */
 export function pageSeo({
@@ -21,7 +29,7 @@ export function pageSeo({
   type?: "website" | "article";
 }): Metadata {
   const plain = typeof title === "string" ? title : title.absolute;
-  const imgs = images?.length ? images : [OG_IMAGE];
+  const imgs = images?.length ? images : [ogImage(locale)];
   return {
     title,
     description,
@@ -31,6 +39,7 @@ export function pageSeo({
     },
     openGraph: {
       type,
+      siteName: locale === "am" ? "ሳሪስ አቦ ሰንበት ትምህርት ቤት" : "Saris Abo Sunday School",
       url: lp(locale, path),
       title: plain,
       description,

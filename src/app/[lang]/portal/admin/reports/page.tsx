@@ -93,7 +93,7 @@ export default async function ReportsPage() {
   return (
     <>
       <PageHeader title={t.reports.title} subtitle={year ? `${t.academic.year}: ${year.name}` : undefined} />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title={t.reports.enrollmentByLevel}>
           <BarList empty={t.common.noResults} rows={byLevel.map((l) => ({ label: pick(locale, l.name, l.nameAm), value: l.n }))} />
         </Panel>

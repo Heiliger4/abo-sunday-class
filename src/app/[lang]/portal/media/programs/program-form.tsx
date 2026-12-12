@@ -110,7 +110,7 @@ export function ProgramForm({
               <span className="absolute top-5 -left-[2.05rem] grid size-6 place-items-center rounded-full bg-night text-[11px] font-semibold text-gold ring-4 ring-background">
                 {i + 1}
               </span>
-              <div className="grid gap-3 md:grid-cols-[7rem_7rem_1fr_1fr_auto]">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[7rem_7rem_1fr_1fr_auto]">
                 <label className="space-y-1 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Clock className="size-3" />{labels.start}</span>
                   <Input type="time" required value={s.start} onChange={(e) => update(i, { start: e.target.value })} />

@@ -44,7 +44,7 @@ export default async function QuizEditor({ params }: PageProps<"/[lang]/portal/t
               <input type="hidden" name="courseId" value={id} />
               <TextField label={t.common.title} name="title" defaultValue={q.title} required />
               <TextAreaField label={t.common.description} name="description" defaultValue={q.description ?? ""} rows={3} />
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TextField label={t.teacher.opens} name="opensAt" type="datetime-local" defaultValue={toAddisInput(q.opensAt)} />
                 <TextField label={t.teacher.closes} name="closesAt" type="datetime-local" defaultValue={toAddisInput(q.closesAt)} />
                 <TextField label={t.teacher.timeLimit} name="timeLimitMinutes" type="number" min={1} defaultValue={q.timeLimitMinutes ?? ""} />
@@ -60,7 +60,7 @@ export default async function QuizEditor({ params }: PageProps<"/[lang]/portal/t
         {q.opensAt ? <Pill>{t.teacher.opens}: {formatDateTime(locale, q.opensAt)}</Pill> : null}
         {q.closesAt ? <Pill>{t.teacher.closes}: {formatDateTime(locale, q.closesAt)}</Pill> : null}
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr]">
         <Panel
           title={t.teacher.questions}
           actions={

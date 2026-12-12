@@ -33,7 +33,7 @@ export default async function SubjectsPage() {
         }
       />
       {subjects.length === 0 ? <EmptyState title={t.common.noResults} /> : null}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {subjects.map((s, i) => (
           <div
             key={s.id}

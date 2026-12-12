@@ -42,8 +42,9 @@ const INTERVAL_MS = 9000;
  * drops in, gets pinned and a red thread ties it to the previous one.
  * Performance: ~10 cards mounted; the drift is one rAF loop writing a single
  * transform on the track (no React render per frame); React renders only once
- * per card. The loop runs while the board is on screen; hovering slows it to a
- * crawl, keyboard focus inside pauses it, and the button stops it.
+ * per card. The loop runs while the board is on screen; it
+ * stops while a photo is hovered, focused, touched or open, and the button
+ * stops it for good.
  */
 export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels: Labels }) {
   const n = photos.length;
@@ -53,7 +54,7 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
   const [playing, setPlaying] = useState(true);
   const [inView, setInView] = useState(false);
   const [held, setHeld] = useState(false); // keyboard focus inside
-  const hovered = useRef(false);
+  const [hovered, setHovered] = useState(false); // mouse or finger on a photo
   const [open, setOpen] = useState<BoardPhoto | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLUListElement>(null);
@@ -75,7 +76,7 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
 
   // A slow drift is kept even with reduced motion (only the drop/clap
   // flourishes are turned off in CSS); the pause button always stops it.
-  const running = playing && inView && !held;
+  const running = playing && inView && !held && !hovered && !open;
   useEffect(() => {
     const track = trackRef.current;
     if (!track || !running) return;
@@ -84,7 +85,7 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
     const tick = (now: number) => {
       const dt = Math.min(now - last, 100); // don't jump after a stalled frame
       last = now;
-      progress.current += (dt / INTERVAL_MS) * (hovered.current ? 0.25 : 1);
+      progress.current += dt / INTERVAL_MS;
       if (progress.current >= 1) {
         progress.current -= 1;
         // Shift every card one slot and rewind the track in the same frame: seamless.
@@ -121,9 +122,7 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
   return (
     <div
       className="relative"
-      onMouseEnter={() => (hovered.current = true)}
-      onMouseLeave={() => (hovered.current = false)}
-      onFocusCapture={() => setHeld(true)}
+      onFocusCapture={(e) => setHeld(e.target.matches(":focus-visible"))}
       onBlurCapture={() => setHeld(false)}
     >
       {/* Clapperboard slate, claps each time a new photo is pinned */}
@@ -190,6 +189,9 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
                 </svg>
                 <span className={cn("board-pin absolute top-0 left-1/2 z-20 -translate-x-1/2", isNew && "pin-pop")} aria-hidden />
                 <figure
+                  onPointerEnter={() => setHovered(true)}
+                  onPointerLeave={() => setHovered(false)}
+                  onPointerCancel={() => setHovered(false)}
                   className={cn("polaroid relative z-10 origin-[50%_10px]", isNew && "pin-drop")}
                   style={{ "--rot": `${rot}deg` } as React.CSSProperties}
                 >
@@ -251,7 +253,12 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
       {/* Lightbox */}
       <dialog
         ref={dialogRef}
-        onClose={() => setOpen(null)}
+        onClose={() => {
+          setOpen(null);
+          // Focus goes back to the photo; let the board drift on.
+          setHeld(false);
+          setHovered(false);
+        }}
         onClick={(e) => e.target === e.currentTarget && setOpen(null)}
         className="m-auto max-h-[92vh] w-[min(64rem,94vw)] overflow-visible bg-transparent p-0 backdrop:bg-black/80 backdrop:backdrop-blur-sm"
       >

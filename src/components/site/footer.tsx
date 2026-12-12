@@ -1,3 +1,4 @@
+import { mapDirections, mapPlace } from "@/lib/maps";
 import Link from "next/link";
 import { ExternalLink, Flame, GraduationCap, Mail, MapPin, Navigation, Phone } from "lucide-react";
 import { EthiopianCross } from "@/components/brand/ethiopian-cross";
@@ -22,6 +23,7 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
     { href: lp(locale, "/#programs"), label: t.nav.programs },
     { href: lp(locale, "/blog"), label: t.nav.blog },
     { href: lp(locale, "/schedule"), label: t.nav.schedule },
+    { href: lp(locale, "/calendar"), label: t.nav.calendar },
     { href: lp(locale, "/courses"), label: t.nav.courses },
     { href: lp(locale, "/announcements"), label: t.nav.announcements },
   ];
@@ -103,11 +105,11 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
           <div>
             <h3 className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">{t.footer.mapTitle}</h3>
             <div className="mt-5">
-              <LocationMap lat={geo.lat} lng={geo.lng} title={`${name} · ${t.footer.mapTitle}`} activateLabel={t.footer.mapActivate} />
+              <LocationMap lat={geo.lat} lng={geo.lng} title={`${name} · ${t.footer.mapTitle}`} locale={locale} />
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${geo.lat},${geo.lng}`}
+                href={mapDirections(geo)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-gold hover:underline"
@@ -116,7 +118,7 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
                 {t.footer.mapDirections}
               </a>
               <a
-                href={`https://www.openstreetmap.org/?mlat=${geo.lat}&mlon=${geo.lng}#map=17/${geo.lat}/${geo.lng}`}
+                href={mapPlace(geo)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-white/65 hover:text-gold"

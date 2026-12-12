@@ -11,7 +11,7 @@ import { deleteCategoryAction, saveCategoryAction } from "@/server/media";
 
 function CategoryFields({ t, c }: { t: Dictionary; c?: typeof schema.blogCategory.$inferSelect }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
       <TextField label={`${t.common.name} (EN)`} name="nameEn" defaultValue={c?.nameEn} required maxLength={80} />
       <TextField label={`${t.common.name} (አማ)`} name="nameAm" defaultValue={c?.nameAm ?? ""} maxLength={80} />
@@ -40,7 +40,7 @@ export default async function CategoriesAdmin() {
         }
       />
       {rows.length === 0 ? <EmptyState title={t.blog.noCategory} icon={<Tags className="size-8" />} /> : null}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map(({ c, posts }) => (
           <li key={c.id} className="card-sacred flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="min-w-0">

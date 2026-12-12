@@ -72,7 +72,7 @@ export default async function GradingPage() {
         <Info className="mt-0.5 size-4 shrink-0 text-gold" />
         {t.grading.snapshotNote}
       </div>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Panel
           title={t.grading.categories}
           actions={

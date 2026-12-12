@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { selectClass } from "./fields";
+import { SelectMenu } from "@/components/ui/select-menu";
 
 export function MaterialKindFields({
   labels,
@@ -14,11 +14,17 @@ export function MaterialKindFields({
     <>
       <div className="space-y-1.5">
         <Label htmlFor="kind">{labels.kind}</Label>
-        <select id="kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={selectClass}>
-          <option value="file">{labels.file}</option>
-          <option value="video">{labels.video}</option>
-          <option value="link">{labels.link}</option>
-        </select>
+        <SelectMenu
+          id="kind"
+          name="kind"
+          value={kind}
+          onValueChange={(v) => setKind(v as typeof kind)}
+          options={[
+            { value: "file", label: labels.file },
+            { value: "video", label: labels.video },
+            { value: "link", label: labels.link },
+          ]}
+        />
       </div>
       {kind === "file" ? (
         <div className="space-y-1.5">

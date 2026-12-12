@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
  * Gondar, used as a section divider. A repeating CSS background, no JS.
  */
 const BANDS = {
-  1: "url(/images/art/angels-strip.jpg)",
-  2: "url(/images/art/angels-strip-2.jpg)",
+  1: "url(/images/art/angels-strip.webp)",
+  2: "url(/images/art/angels-strip-2.webp)",
 } as const;
 
 export const ANGELS_CREDIT = {

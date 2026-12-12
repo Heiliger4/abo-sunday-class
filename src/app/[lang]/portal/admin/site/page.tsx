@@ -22,7 +22,7 @@ export default async function SiteContentPage() {
   const programForm = (pr?: (typeof programs)[number]) => (
     <>
       {pr ? <input type="hidden" name="id" value={pr.id} /> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <TextField label={`${t.common.title} (EN)`} name="titleEn" defaultValue={pr?.titleEn} required />
         <TextField label={`${t.common.title} (አማ)`} name="titleAm" defaultValue={pr?.titleAm ?? ""} />
         <TextAreaField label={`${t.common.description} (EN)`} name="descriptionEn" defaultValue={pr?.descriptionEn} rows={3} />
@@ -46,10 +46,10 @@ export default async function SiteContentPage() {
           </Button>
         }
       />
-      <div className="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.3fr_1fr]">
         <ActionForm action={saveSettingsAction} className="space-y-6">
           <Panel title={t.site.institution}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label={t.site.nameEn} name="nameEn" defaultValue={s.nameEn} required />
               <TextField label={t.site.nameAm} name="nameAm" defaultValue={s.nameAm} />
               <TextField label={t.site.taglineEn} name="taglineEn" defaultValue={s.taglineEn} />
@@ -63,7 +63,7 @@ export default async function SiteContentPage() {
             </div>
           </Panel>
           <Panel title={t.site.contactSection}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <TextField label={t.site.address} name="address" defaultValue={s.address} />
               <TextField label={t.site.addressAm} name="addressAm" defaultValue={s.addressAm} />
               <TextField label={t.site.phone} name="phone" defaultValue={s.phone} type="tel" />

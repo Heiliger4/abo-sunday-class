@@ -21,7 +21,7 @@ export default async function TeacherCourses() {
     <>
       <PageHeader title={t.portal.sidebar.myClasses} />
       {courses.length === 0 ? <EmptyState title={t.portal.empty.courses} /> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {courses.map((c, i) => (
           <CourseCard
             key={c.id}

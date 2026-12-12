@@ -34,6 +34,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
           { href: lp(locale, "/about"), label: t.nav.about },
           { href: lp(locale, "/blog"), label: t.nav.blog },
           { href: lp(locale, "/schedule"), label: t.nav.schedule },
+    { href: lp(locale, "/calendar"), label: t.nav.calendar },
           { href: lp(locale, "/courses"), label: t.nav.courses },
           { href: lp(locale, "/announcements"), label: t.nav.announcements },
         ]}

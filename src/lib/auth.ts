@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { admin, username } from "better-auth/plugins";
 import { db, schema } from "@/db";
+import { SITE_URL } from "@/lib/site-url";
 
 export const ROLES = ["admin", "teacher", "student", "media"] as const;
 export type Role = (typeof ROLES)[number];
@@ -11,7 +12,9 @@ export type Role = (typeof ROLES)[number];
 export const auth = betterAuth({
   appName: "Abo Sunday School LMS",
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: SITE_URL,
+  // Preview deployments sign in on their own address.
+  trustedOrigins: [SITE_URL, ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : [])],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {

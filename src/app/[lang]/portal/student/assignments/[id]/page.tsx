@@ -35,7 +35,7 @@ export default async function StudentAssignment({ params }: PageProps<"/[lang]/p
         title={a.title}
         subtitle={`${t.teacher.due}: ${a.dueAt ? formatDateTime(locale, a.dueAt) : "-"} · ${t.teacher.maxScore}: ${Number(a.maxScore)}`}
       />
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Panel title={t.teacher.instructions}>
           <p className="whitespace-pre-line leading-relaxed">{a.instructions || "-"}</p>
           {a.resourceUrl || a.attachmentPath ? (

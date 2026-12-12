@@ -19,7 +19,7 @@ export default async function StudentGrades() {
             {termName}
             <span className="gold-hairline h-px flex-1" />
           </h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {grades
               .filter((g) => g.termId === termId)
               .map((g, i) => {

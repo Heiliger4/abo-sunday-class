@@ -1,7 +1,7 @@
 import Form from "next/form";
 import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import { Plus, UserMinus } from "lucide-react";
-import { selectClass } from "@/components/portal/fields";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { ConfirmAction, FormDialog } from "@/components/portal/forms";
 import { StudentPicker } from "@/components/portal/student-picker";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/portal/ui";
@@ -74,13 +74,7 @@ export default async function EnrollmentsPage({ searchParams }: PageProps<"/[lan
       ) : (
         <>
           <Form action={p("/admin/enrollments")} className="mb-5 flex gap-2">
-            <select name="section" defaultValue={sectionId} className={`${selectClass} max-w-sm`} aria-label={t.academic.selectSection}>
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {label(s)}
-                </option>
-              ))}
-            </select>
+            <SelectMenu name="section" defaultValue={sectionId} options={sections.map((s) => ({ value: s.id, label: label(s) }))} submitOnChange className="max-w-sm" aria-label={t.academic.selectSection} />
             <Button type="submit" variant="secondary">
               {t.common.open}
             </Button>

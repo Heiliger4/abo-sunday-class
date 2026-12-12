@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export function Field({
   required?: boolean;
 }) {
   return (
-    <div className={cn("space-y-1.5", className)}>
+    <div className={cn("min-w-0 space-y-1.5", className)}>
       <Label htmlFor={name} className="text-sm">
         {label}
         {required ? <span className="text-destructive">*</span> : null}
@@ -59,9 +60,6 @@ export function TextAreaField({
   );
 }
 
-export const selectClass =
-  "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30 [&>option]:bg-popover";
-
 export function SelectField({
   label,
   name,
@@ -70,23 +68,14 @@ export function SelectField({
   className,
   placeholder,
   ...props
-}: React.ComponentProps<"select"> & {
+}: Omit<React.ComponentProps<typeof SelectMenu>, "name" | "id"> & {
   label: string;
   name: string;
-  options: { value: string; label: string }[];
   hint?: string;
-  placeholder?: string;
 }) {
   return (
     <Field label={label} name={name} hint={hint} className={className} required={props.required}>
-      <select id={name} name={name} className={selectClass} {...props}>
-        {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <SelectMenu id={name} name={name} options={options} placeholder={placeholder} {...props} />
     </Field>
   );
 }

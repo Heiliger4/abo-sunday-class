@@ -90,7 +90,7 @@ export default async function AcademicPage() {
             </FormDialog>
           </div>
           {years.length === 0 ? <EmptyState title={t.common.noResults} /> : null}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {years.map((y) => (
               <Panel
                 key={y.id}
@@ -154,7 +154,7 @@ export default async function AcademicPage() {
               {levelForm()}
             </FormDialog>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {levels.map((l) => (
               <div key={l.id} className="card-sacred flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
                 <div>
