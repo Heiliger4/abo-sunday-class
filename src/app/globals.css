@@ -37,6 +37,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-viz-1: var(--viz-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -106,6 +107,11 @@
   --chart-3: oklch(0.5 0.07 155);
   --chart-4: oklch(0.5 0.08 262);
   --chart-5: oklch(0.62 0.1 50);
+  /* Portal charts: checked for contrast and colour blindness, in this order. */
+  --viz-1: #8a3a40;
+  --viz-2: #c98f1e;
+  --viz-3: #3a68b5;
+  --viz-4: #2f9468;
   --radius: 0.375rem;
   --sidebar: oklch(0.965 0.014 82);
   --sidebar-foreground: oklch(0.27 0.02 50);
@@ -152,6 +158,10 @@
   --chart-3: oklch(0.64 0.09 155);
   --chart-4: oklch(0.68 0.08 255);
   --chart-5: oklch(0.7 0.1 50);
+  --viz-1: #cf4a66;
+  --viz-2: #c08d20;
+  --viz-3: #6a9ae8;
+  --viz-4: #17805a;
   --sidebar: oklch(0.175 0.024 264);
   --sidebar-foreground: oklch(0.92 0.018 85);
   --sidebar-primary: oklch(0.8 0.1 80);
@@ -440,39 +450,29 @@ html[lang="en"] { --font-ethiopic-sans: var(--font-ethiopic-serif); }
 }
 
 /* Gold sweep border for cards on hover. */
-.card-sacred {
-  position: relative;
-  isolation: isolate;
+/* Cards answer the pointer with a quiet gold edge: nothing spins, nothing jumps. */
+.card-sacred { position: relative; transition: border-color 0.2s ease, box-shadow 0.2s ease, translate 0.3s ease, opacity 0.3s ease; }
+.card-sacred:hover { border-color: color-mix(in oklch, var(--gold) 65%, var(--border)); }
+
+/* Portal: pages are used all day, so content appears at once with one short fade. */
+.portal main .animate-in:not(dialog *) {
+  --tw-enter-translate-y: 0;
+  --tw-enter-translate-x: 0;
+  --tw-enter-scale: 1;
+  animation-duration: 0.18s !important;
+  animation-delay: 0s !important;
 }
-.card-sacred::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(from var(--a, 0deg), transparent 0 60%, var(--gold) 75%, transparent 90%);
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  z-index: -1;
-}
-.card-sacred:hover::before {
-  opacity: 1;
-  animation: spin-border 3s linear infinite;
-}
-@property --a {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes spin-border {
-  to {
-    --a: 360deg;
-  }
-}
+
+/* Charts draw themselves once, all together, then stay still. */
+.viz-grow-y { transform-origin: bottom; animation: viz-grow-y 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.viz-grow-x { transform-origin: left; animation: viz-grow-x 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.viz-wipe { animation: viz-wipe 0.7s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.viz-turn { animation: viz-turn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes viz-grow-y { from { transform: scaleY(0); } }
+@keyframes viz-grow-x { from { transform: scaleX(0); } }
+@keyframes viz-wipe { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% -2% -10% 0); } }
+@keyframes viz-turn { from { opacity: 0; transform: rotate(-35deg); } }
+
 
 @media (prefers-reduced-motion: reduce) {
   *,

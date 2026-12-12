@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { BookOpen, CalendarCheck, GraduationCap, Library, Users } from "lucide-react";
-import { BarList } from "@/components/portal/bar-list";
+import { ColumnChart, PieChart, TrendChart } from "@/components/portal/charts";
 import { Panel, PageHeader, Pill, StatCard } from "@/components/portal/ui";
 import { db, schema } from "@/db";
 import { formatDateTime, pick } from "@/i18n";
 import { getCurrentYear } from "@/lib/access";
+import { attendanceSlices, attendanceTrend, publishedPercents, scoreBins, shortLevel } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
 import { displayName } from "@/lib/session";
 
@@ -14,7 +15,7 @@ export default async function AdminDashboard() {
   const year = await getCurrentYear();
   const since = new Date(now - 30 * 864e5).toISOString().slice(0, 10);
 
-  const [roles, [sections], [courses], att, recentAudit, byLevel] = await Promise.all([
+  const [roles, [sections], [courses], att, recentAudit, byLevel, trend, percents] = await Promise.all([
     db.select({ role: schema.user.role, n: count() }).from(schema.user).groupBy(schema.user.role),
     year
       ? db.select({ n: count() }).from(schema.section).where(eq(schema.section.academicYearId, year.id))
@@ -46,6 +47,8 @@ export default async function AdminDashboard() {
           .groupBy(schema.level.id, schema.level.name, schema.level.nameAm, schema.level.sortOrder)
           .orderBy(schema.level.sortOrder)
       : Promise.resolve([]),
+    attendanceTrend(locale, year?.startDate ?? "1970-01-01"),
+    year ? publishedPercents(null, year.id) : [],
   ]);
   const by = Object.fromEntries(roles.map((r) => [r.role, r.n]));
   const attTotal = att.reduce((a, r) => a + r.n, 0);
@@ -72,16 +75,34 @@ export default async function AdminDashboard() {
         />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
-        <Panel title={t.reports.enrollmentByLevel} className="lg:col-span-3" actions={<Pill tone="primary"><BookOpen className="size-3" />{courses.n} {t.portal.stats.courses}</Pill>}>
-          <BarList
-            empty={t.common.noResults}
-            rows={byLevel.map((l) => ({ label: pick(locale, l.name, l.nameAm), value: l.n }))}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <Panel title={t.reports.attendanceTrend} hint={t.reports.attendanceTrendHint} className="lg:col-span-3">
+          <TrendChart title={t.reports.attendanceTrend} data={trend} empty={t.portal.empty.attendance} />
+        </Panel>
+        <Panel title={t.reports.attendanceSplit} className="lg:col-span-2">
+          <PieChart
+            title={t.reports.attendanceSplit}
+            data={attendanceSlices(t, Object.fromEntries(att.map((r) => [r.status, r.n])))}
+            total={rate === null ? undefined : `${rate}%`}
+            totalLabel={t.reports.present}
+            empty={t.portal.empty.attendance}
           />
         </Panel>
+        <Panel title={t.reports.scoreSpread} hint={t.reports.scoreSpreadHint} className="lg:col-span-3">
+          <ColumnChart histogram title={t.reports.scoreSpread} data={scoreBins(percents)} empty={t.portal.empty.grades} />
+        </Panel>
+        <Panel title={t.reports.enrollmentByLevel} className="lg:col-span-2" actions={<Pill tone="primary"><BookOpen className="size-3" />{courses.n} {t.portal.stats.courses}</Pill>}>
+          <ColumnChart
+            title={t.reports.enrollmentByLevel}
+            empty={t.common.noResults}
+            data={byLevel.map((l) => ({ label: shortLevel(pick(locale, l.name, l.nameAm)), value: l.n, detail: t.reports.students }))}
+          />
+        </Panel>
+      </div>
+      <QuickLinks p={p} t={t} />
+      <div className="mt-6">
         <Panel
           title={t.audit.title}
-          className="lg:col-span-2"
           actions={
             <Link href={p("/admin/audit")} className="text-sm font-medium text-primary hover:underline dark:text-gold">
               {t.common.view}
@@ -102,7 +123,6 @@ export default async function AdminDashboard() {
           </ul>
         </Panel>
       </div>
-      <QuickLinks p={p} t={t} />
     </>
   );
 }
@@ -117,12 +137,12 @@ function QuickLinks({ p, t }: { p: (s: string) => string; t: Awaited<ReturnType<
     { href: p("/announcements"), label: t.teacher.newAnnouncement },
   ];
   return (
-    <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {items.map((it) => (
         <Link
           key={it.href}
           href={it.href}
-          className="card-sacred rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          className="card-sacred rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium shadow-sm transition hover:shadow-md"
         >
           + {it.label}
         </Link>

@@ -31,9 +31,9 @@ export function BarList({
           <div className="h-2 rounded-[4px] bg-muted">
             <div
               className={cn(
-                "h-full rounded-[4px] bg-primary transition-opacity group-hover:opacity-80 animate-in slide-in-from-left fill-mode-both",
+                "h-full rounded-[4px] viz-grow-x bg-viz-1",
               )}
-              style={{ width: r.value > 0 ? `${Math.max(1.5, (r.value / top) * 100)}%` : 0, animationDelay: `${i * 60}ms`, animationDuration: "800ms" }}
+              style={{ width: r.value > 0 ? `${Math.max(1.5, (r.value / top) * 100)}%` : 0 }}
             />
           </div>
         </li>

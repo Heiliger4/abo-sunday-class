@@ -42,7 +42,7 @@ export async function AssignmentsTab({ ctx: { t, locale, p, now }, course }: { c
             <Link
               key={a.id}
               href={p(`/teacher/courses/${course.id}/assignments/${a.id}`)}
-              className="card-sacred group flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="card-sacred group flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:shadow-md"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-heading text-lg font-semibold">{a.title}</p>

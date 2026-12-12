@@ -42,7 +42,7 @@ export default async function MediaDashboard() {
         <StatCard index={2} label={t.programs.upcoming} value={programs.n} icon={<CalendarDays className="size-5" />} tone="green" />
         <StatCard index={3} label={t.nav.announcements} value={ann.n} icon={<Megaphone className="size-5" />} tone="blue" />
       </div>
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title={t.blog.posts} actions={<Link href={p("/media/posts")} className="text-sm text-primary hover:underline dark:text-gold">{t.common.viewAll}</Link>}>
           {recent.length === 0 ? (
             <EmptyState title={t.blog.noPosts} />

@@ -2,11 +2,13 @@ import Link from "next/link";
 import { and, asc, count, gte, inArray, isNull } from "drizzle-orm";
 import { eq } from "drizzle-orm";
 import { ClipboardCheck, Clock, Library, Users } from "lucide-react";
+import { ColumnChart, TrendChart } from "@/components/portal/charts";
 import { CourseCard } from "@/components/portal/course-card";
 import { EmptyState, PageHeader, Panel, Pill, StatCard } from "@/components/portal/ui";
 import { db, schema } from "@/db";
 import { formatDateTime, pick } from "@/i18n";
 import { coursesForTeacher } from "@/lib/access";
+import { attendanceTrend, publishedPercents, scoreBins } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
 import { displayName } from "@/lib/session";
 
@@ -15,7 +17,7 @@ export default async function TeacherDashboard() {
   const courses = user.role === "teacher" ? await coursesForTeacher(user) : [];
   const ids = courses.map((c) => c.id);
   const sectionIds = [...new Set(courses.map((c) => c.sectionId))];
-  const [students, pending, upcoming] = await Promise.all([
+  const [students, pending, upcoming, trend, percents] = await Promise.all([
     sectionIds.length
       ? db.select({ n: count() }).from(schema.enrollment).where(inArray(schema.enrollment.sectionId, sectionIds))
       : [{ n: 0 }],
@@ -35,6 +37,8 @@ export default async function TeacherDashboard() {
           .orderBy(asc(schema.assignment.dueAt))
           .limit(6)
       : [],
+    attendanceTrend(locale, "1970-01-01", sectionIds),
+    publishedPercents(ids),
   ]);
   const pendingTotal = pending.reduce((a, r) => a + r.n, 0);
   const course = new Map(courses.map((c) => [c.id, c]));
@@ -57,7 +61,13 @@ export default async function TeacherDashboard() {
           ))}
         </div>
       )}
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Panel title={t.reports.attendanceTrend} hint={t.reports.attendanceTrendHint}>
+          <TrendChart title={t.reports.attendanceTrend} data={trend} empty={t.portal.empty.attendance} />
+        </Panel>
+        <Panel title={t.reports.scoreSpread} hint={t.reports.scoreSpreadHint}>
+          <ColumnChart histogram title={t.reports.scoreSpread} data={scoreBins(percents)} empty={t.portal.empty.grades} />
+        </Panel>
         <Panel title={t.portal.stats.pendingSubmissions}>
           {pending.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t.common.noResults}</p>

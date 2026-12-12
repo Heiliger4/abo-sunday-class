@@ -46,7 +46,7 @@ export async function QuizzesTab({ ctx: { t, locale, p }, course }: { ctx: Ctx; 
           <Link
             key={q.id}
             href={p(`/teacher/courses/${course.id}/quizzes/${q.id}`)}
-            className="card-sacred group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            className="card-sacred group flex items-center gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition hover:shadow-md"
           >
             <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary dark:text-gold">
               <FileQuestion className="size-5" />

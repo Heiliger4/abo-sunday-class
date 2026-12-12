@@ -33,7 +33,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const name = locale === "am" ? s.nameAm || s.nameEn : s.nameEn;
   const brand = <Logo href={lp(locale, "/portal")} name={name} />;
   return (
-    <div className="bg-parchment min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="portal bg-parchment min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-sidebar-border bg-sidebar lg:flex">
         <div className="tilet w-full opacity-80" />
         <div className="p-5">{brand}</div>
@@ -76,7 +76,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
 function ShellSkeleton() {
   return (
-    <div className="bg-parchment min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="portal bg-parchment min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
       <aside className="hidden h-dvh space-y-3 border-r border-sidebar-border bg-sidebar p-5 lg:block">
         <Skeleton className="h-11 w-48" />
         {Array.from({ length: 8 }, (_, i) => (

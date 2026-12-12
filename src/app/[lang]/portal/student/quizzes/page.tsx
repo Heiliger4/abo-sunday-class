@@ -21,7 +21,7 @@ export default async function StudentQuizzes() {
             <Link
               key={q.id}
               href={p(`/student/quizzes/${q.id}`)}
-              className="card-sacred group animate-in fade-in slide-in-from-bottom-3 fill-mode-both rounded-2xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
+              className="card-sacred group animate-in fade-in slide-in-from-bottom-3 fill-mode-both rounded-2xl border border-border bg-card p-5 shadow-sm transition-all hover:shadow-lg"
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <div className="flex items-start justify-between gap-3">

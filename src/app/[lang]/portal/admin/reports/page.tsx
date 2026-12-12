@@ -1,9 +1,11 @@
 import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
 import { BarList } from "@/components/portal/bar-list";
+import { ColumnChart, PieChart, TrendChart, type Slice } from "@/components/portal/charts";
 import { PageHeader, Panel } from "@/components/portal/ui";
 import { db, schema } from "@/db";
 import { pick } from "@/i18n";
 import { coursesForTeacher, getCurrentYear } from "@/lib/access";
+import { attendanceTrend, scoreBins, shortLevel } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
 
 export default async function ReportsPage() {
@@ -14,7 +16,7 @@ export default async function ReportsPage() {
   const sectionIds = [...new Set(courses.map((c) => c.sectionId))];
   const since = year?.startDate ?? "1970-01-01";
 
-  const [byLevel, attendance, pubs, assignments, submissions, enrolled, load] = await Promise.all([
+  const [byLevel, attendance, pubs, assignments, submissions, enrolled, load, trend] = await Promise.all([
     year
       ? db
           .select({ name: schema.level.name, nameAm: schema.level.nameAm, n: count(schema.enrollment.id) })
@@ -68,13 +70,14 @@ export default async function ReportsPage() {
       .leftJoin(schema.course, eq(schema.course.teacherId, schema.user.id))
       .where(eq(schema.user.role, "teacher"))
       .groupBy(schema.user.id, schema.user.name),
+    attendanceTrend(locale, since, null, 30),
   ]);
 
-  const sectionLabel = new Map(courses.map((c) => [c.sectionId, `${pick(locale, c.levelName, c.levelNameAm)} · ${c.sectionName}`]));
+  const sectionLabel = new Map(courses.map((c) => [c.sectionId, `${shortLevel(pick(locale, c.levelName, c.levelNameAm))} ${c.sectionName}`]));
   const courseLabel = (id: string) => {
     const c = courses.find((x) => x.id === id);
     // The level without its age range: "Youth", not "Youth (Ages 14-18)".
-    return c ? `${pick(locale, c.subjectName, c.subjectNameAm)} · ${pick(locale, c.levelName, c.levelNameAm).split(" (")[0]} ${c.sectionName}` : id;
+    return c ? `${pick(locale, c.subjectName, c.subjectNameAm)} · ${shortLevel(pick(locale, c.levelName, c.levelNameAm))} ${c.sectionName}` : id;
   };
   const enrolledBy = new Map(enrolled.map((e) => [e.sectionId, e.n]));
   const subsBy = new Map(submissions.map((s) => [s.courseId, s.n]));
@@ -91,26 +94,38 @@ export default async function ReportsPage() {
     .filter((r) => r.expected > 0)
     .sort((a, b) => b.value - a.value);
 
+  // Four colours can be told apart; any further levels share the last slice.
+  const slices: Slice[] = [];
+  byLevel.forEach((l, i) => {
+    const label = shortLevel(pick(locale, l.name, l.nameAm));
+    if (i < 4) slices.push({ label, value: l.n, color: (i + 1) as Slice["color"] });
+    else slices[3] = { ...slices[3], label: `${slices[3].label}, ${label}`, value: slices[3].value + l.n };
+  });
+
   return (
     <>
       <PageHeader title={t.reports.title} subtitle={year ? `${t.academic.year}: ${year.name}` : undefined} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Panel title={t.reports.attendanceTrend} hint={t.reports.attendanceTrendHint} className="lg:col-span-2">
+          <TrendChart title={t.reports.attendanceTrend} data={trend} empty={t.portal.empty.attendance} />
+        </Panel>
         <Panel title={t.reports.enrollmentByLevel}>
-          <BarList empty={t.common.noResults} rows={byLevel.map((l) => ({ label: pick(locale, l.name, l.nameAm), value: l.n }))} />
+          <PieChart title={t.reports.enrollmentByLevel} data={slices} totalLabel={t.reports.students} empty={t.common.noResults} />
         </Panel>
         <Panel title={t.reports.attendanceByClass}>
-          <BarList
+          <ColumnChart
+            title={t.reports.attendanceByClass}
             empty={t.portal.empty.attendance}
             max={100}
             unit="%"
-            rows={attendance
-              .map((a) => ({
-                label: sectionLabel.get(a.sectionId) ?? "-",
-                value: a.total ? Math.round((a.present / a.total) * 100) : 0,
-                detail: `${a.present} / ${a.total}`,
-              }))
-              .sort((a, b) => b.value - a.value)}
+            data={[...sectionLabel].flatMap(([id, label]) => {
+              const a = attendance.find((x) => x.sectionId === id);
+              return a ? [{ label, value: Math.round((a.present / a.total) * 100), detail: `${a.present} / ${a.total}` }] : [];
+            })}
           />
+        </Panel>
+        <Panel title={t.reports.scoreSpread} hint={t.reports.scoreSpreadHint} className="lg:col-span-2">
+          <ColumnChart histogram title={t.reports.scoreSpread} data={scoreBins([...perf.values()].flat())} empty={t.portal.empty.grades} />
         </Panel>
         <Panel title={t.reports.performanceByCourse}>
           <BarList

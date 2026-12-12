@@ -19,7 +19,7 @@ export function CourseCard({
   return (
     <Link
       href={href}
-      className="card-sacred group relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 fill-mode-both hover:-translate-y-1 hover:shadow-lg"
+      className="card-sacred group relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 fill-mode-both hover:shadow-lg"
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className="relative h-24 overflow-hidden bg-gradient-to-br from-night-soft to-night-deep">
@@ -27,7 +27,7 @@ export function CourseCard({
         <span className="absolute top-4 left-5 rounded-md bg-black/20 px-2 py-1 font-mono text-xs font-semibold text-gold backdrop-blur">
           {c.subjectCode}
         </span>
-        <BookOpen className="absolute -right-3 -bottom-4 size-24 text-white/10 transition-transform duration-500 group-hover:-rotate-12" />
+        <BookOpen className="absolute -right-3 -bottom-4 size-24 text-white/10" />
         <ArrowUpRight className="absolute top-4 right-4 size-5 text-white/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
       <div className="p-5">

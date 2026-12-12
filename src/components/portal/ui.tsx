@@ -56,10 +56,10 @@ export function StatCard({
   };
   return (
     <div
-      className="card-sacred group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 fill-mode-both hover:-translate-y-0.5 hover:shadow-md"
+      className="card-sacred group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-all duration-300 animate-in fade-in slide-in-from-bottom-3 fill-mode-both hover:shadow-md"
       style={{ animationDelay: `${index * 70}ms`, animationDuration: "600ms" }}
     >
-      <EthiopianCross className="absolute -right-6 -bottom-6 size-24 text-gold/[0.07] transition-transform duration-700 group-hover:rotate-45" strokeWidth={2} />
+      <EthiopianCross className="absolute -right-6 -bottom-6 size-24 text-gold/[0.07]" strokeWidth={2} />
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>
@@ -86,22 +86,31 @@ export function EmptyState({ title, children, icon }: { title: string; children?
 
 export function Panel({
   title,
+  hint,
   actions,
   children,
   className,
   bodyClassName,
 }: {
   title?: ReactNode;
+  hint?: string;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-card shadow-sm", className)}>
+    <section className={cn("min-w-0 rounded-2xl border border-border bg-card shadow-sm", className)}>
       {title || actions ? (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-          {title ? <h2 className="font-heading text-xl font-semibold">{title}</h2> : <span />}
+          {title ? (
+            <div className="min-w-0">
+              <h2 className="font-heading text-xl font-semibold">{title}</h2>
+              {hint ? <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p> : null}
+            </div>
+          ) : (
+            <span />
+          )}
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </header>
       ) : null}

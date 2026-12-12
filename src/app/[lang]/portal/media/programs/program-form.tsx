@@ -139,12 +139,12 @@ export function ProgramForm({
                   </button>
                 </div>
               </div>
-              <div className="mt-3 grid gap-3 md:grid-cols-[1fr_1fr_14rem]">
+              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_14rem]">
                 <Textarea rows={2} placeholder={`${labels.details} (EN)`} value={s.detailsEn ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsEn: e.target.value })} aria-label={`${labels.details} (EN)`} />
                 <Textarea rows={2} lang="am" placeholder={`${labels.details} (አማ)`} value={s.detailsAm ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsAm: e.target.value })} aria-label={`${labels.details} (አማ)`} />
                 <Input placeholder={labels.leadLabel} value={s.lead ?? ""} maxLength={120} onChange={(e) => update(i, { lead: e.target.value })} aria-label={labels.leadLabel} />
               </div>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                 <Textarea rows={4} placeholder={`${labels.contentField} (EN)`} value={s.contentEn ?? ""} maxLength={20000} onChange={(e) => update(i, { contentEn: e.target.value })} aria-label={`${labels.contentField} (EN)`} className="max-h-96" />
                 <Textarea rows={4} lang="am" placeholder={`${labels.contentField} (አማ)`} value={s.contentAm ?? ""} maxLength={20000} onChange={(e) => update(i, { contentAm: e.target.value })} aria-label={`${labels.contentField} (አማ)`} className="max-h-96" />
               </div>

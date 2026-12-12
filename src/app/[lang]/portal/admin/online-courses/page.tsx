@@ -35,7 +35,7 @@ export default async function OnlineCoursesAdmin() {
           <Link
             key={c.id}
             href={p(`/admin/online-courses/${c.id}`)}
-            className="card-sacred group rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+            className="card-sacred group rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:shadow-lg"
           >
             <div className="flex items-start justify-between">
               <span className="grid size-11 place-items-center rounded-xl bg-primary text-gold">

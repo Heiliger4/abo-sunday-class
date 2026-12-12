@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { count, eq } from "drizzle-orm";
 import { Award, CalendarCheck, ClipboardList, Clock, Library, PlayCircle } from "lucide-react";
+import { ColumnChart, PieChart } from "@/components/portal/charts";
 import { CourseCard } from "@/components/portal/course-card";
 import { EmptyState, PageHeader, Panel, Pill, StatCard } from "@/components/portal/ui";
 import { Progress } from "@/components/ui/progress";
 import { db, schema } from "@/db";
 import { formatDateTime, pick } from "@/i18n";
+import { attendanceSlices } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
 import { displayName } from "@/lib/session";
 import { attendanceFor, studentOverview } from "@/lib/student-data";
@@ -36,7 +38,31 @@ export default async function StudentDashboard() {
         <StatCard index={3} label={t.portal.stats.avgScore} value={avg === null ? "-" : `${avg}%`} icon={<Award className="size-5" />} tone="blue" />
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Panel title={t.reports.resultsByCourse}>
+          <ColumnChart
+            title={t.reports.resultsByCourse}
+            max={100}
+            unit="%"
+            empty={t.portal.empty.grades}
+            data={grades.slice(0, 8).map((g) => ({
+              label: pick(locale, course.get(g.courseId)?.subjectName, course.get(g.courseId)?.subjectNameAm),
+              value: Math.round(g.mine.percent),
+              detail: `${g.termName} · ${g.mine.letter}`,
+            }))}
+          />
+        </Panel>
+        <Panel title={t.reports.attendanceSplitAll}>
+          <PieChart
+            title={t.reports.attendanceSplitAll}
+            data={attendanceSlices(t, att.reduce<Record<string, number>>((n, a) => ({ ...n, [a.status]: (n[a.status] ?? 0) + 1 }), {}))}
+            total={rate === null ? undefined : `${rate}%`}
+            totalLabel={t.reports.present}
+            empty={t.portal.empty.attendance}
+          />
+        </Panel>
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel title={t.portal.stats.upcoming}>
           {todo.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t.common.noResults}</p>
@@ -47,7 +73,7 @@ export default async function StudentDashboard() {
                 const soon = a.dueAt && !overdue && a.dueAt.getTime() - now < 3 * 864e5;
                 return (
                   <li key={a.id}>
-                    <Link href={p(`/student/assignments/${a.id}`)} className="flex items-center justify-between gap-3 py-3 hover:text-primary">
+                    <Link href={p(`/student/assignments/${a.id}`)} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 hover:text-primary">
                       <span className="min-w-0">
                         <span className="block truncate font-medium">{a.title}</span>
                         <span className="text-xs text-muted-foreground">
