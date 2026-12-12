@@ -32,8 +32,7 @@ export default async function SchedulePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLd({
+        dangerouslySetInnerHTML={jsonLd({
             "@context": "https://schema.org",
             "@graph": upcoming.slice(0, 10).map((p) => ({
               "@type": "Event",
@@ -45,8 +44,7 @@ export default async function SchedulePage() {
               location: { "@type": "Place", name: site.nameEn, address: site.address },
               organizer: { "@type": "Organization", name: site.nameEn, url: SITE_URL },
             })),
-          }),
-        }}
+          })}
       />
       <PageHero eyebrow={t.programs.eyebrow} title={t.programs.title} subtitle={t.programs.subtitle} />
       <section className="bg-parchment min-h-[50vh] py-16 sm:py-20">

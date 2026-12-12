@@ -445,7 +445,7 @@ const en = {
     bioNote: "His life story in Amharic, as told by his family and parish:",
     galleryEyebrow: "Remembering",
     galleryTitle: "Moments of his life",
-    galleryBody: "Photographs from his service, his studies and the life of the parish he loved.",
+    galleryBody: "Photographs from his graduation, his work as a doctor and his quieter moments.",
     prayerEn: "May God rest the soul of Haile Mariam in the bosom of His righteous saints.",
     open: "Open photo",
     close: "Close",

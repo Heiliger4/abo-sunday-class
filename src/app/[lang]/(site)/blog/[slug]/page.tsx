@@ -79,8 +79,7 @@ async function PostContent({ params }: { params: PageProps<"/[lang]/blog/[slug]"
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLd({
+        dangerouslySetInnerHTML={jsonLd({
             "@context": "https://schema.org",
             "@graph": [
               {
@@ -107,8 +106,7 @@ async function PostContent({ params }: { params: PageProps<"/[lang]/blog/[slug]"
                 ],
               },
             ],
-          }),
-        }}
+          })}
       />
 
       <header className="relative isolate overflow-hidden bg-night pt-32 pb-16 text-white sm:pt-40">

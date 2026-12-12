@@ -37,15 +37,13 @@ export default async function AboutPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLd({
+        dangerouslySetInnerHTML={jsonLd({
             "@context": "https://schema.org",
             "@type": "AboutPage",
             name: t.about.title,
             about: { "@type": "EducationalOrganization", name },
             inLanguage: locale,
-          }),
-        }}
+          })}
       />
       <PageHero eyebrow={t.about.eyebrow} title={t.about.title} subtitle={locale === "am" ? s.taglineAm || s.taglineEn : s.taglineEn} />
 

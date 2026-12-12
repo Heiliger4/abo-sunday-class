@@ -1,26 +1,23 @@
 /**
  * The memorial page for Deacon Dr. Mesfin Ayalew (baptismal name Haile Mariam).
  *
- * PHOTOS: these are placeholders from the parish gallery. Replace them with his
- * own photographs, put the files in /public/images/memorial/ and list them here
- * (src, width, height and a short caption in both languages).
+ * PHOTOS: web-sized copies (1600 px, WebP) in /public/images/memorial/. To add
+ * one, put an optimized copy there and list it here with its width, height and a
+ * short caption in both languages.
  */
 export type MemorialPhoto = { src: string; w: number; h: number; en: string; am: string };
 
 export const MEMORIAL_PHOTOS: MemorialPhoto[] = [
-  { src: "/images/church-facade.jpg", w: 720, h: 540, en: "Saris Abo, the church he served", am: "ያገለገሉባት ሳሪስ አቦ ቤተ ክርስቲያን" },
-  { src: "/images/abune-gebre-menfes-kidus.jpg", w: 516, h: 720, en: "Abune Gebre Menfes Kidus", am: "አቡነ ገብረ መንፈስ ቅዱስ" },
-  { src: "/images/meskel-celebration.jpg", w: 1152, h: 864, en: "Feast day at the parish", am: "በደብሩ የበዓል ቀን" },
-  { src: "/images/kidist-mariam-icon.jpg", w: 564, h: 503, en: "St. Mary", am: "ቅድስት ድንግል ማርያም" },
-  { src: "/images/gallery/entoto-mariam.jpg", w: 1000, h: 625, en: "In the house of the Lord", am: "በእግዚአብሔር ቤት" },
-  { src: "/images/church-gate.jpg", w: 720, h: 540, en: "The church gate", am: "የቤተ ክርስቲያኑ ደጅ" },
-  { src: "/images/gallery/timkat-icon-of-mary.jpg", w: 1000, h: 563, en: "Timkat", am: "ጥምቀት" },
-  { src: "/images/art/priest-bete-giyorgis.jpg", w: 1050, h: 1400, en: "Prayer", am: "ጸሎት" },
-  { src: "/images/gallery/demera-night.jpg", w: 1000, h: 750, en: "Light in the night", am: "በሌሊት ያበራ ብርሃን" },
-  { src: "/images/gallery/lideta-mariam-gate.jpg", w: 1000, h: 625, en: "Service", am: "አገልግሎት" },
-  { src: "/images/art/icon-mary-archangels.jpg", w: 1400, h: 1367, en: "With the angels", am: "ከመላእክት ጋር" },
-  { src: "/images/gallery/meskel-square.jpg", w: 1000, h: 563, en: "Meskel", am: "መስቀል" },
+  { src: "/images/memorial/graduation.webp", w: 1067, h: 1600, en: "Graduation day", am: "የምረቃ ቀን" },
+  { src: "/images/memorial/studio-smile.webp", w: 1600, h: 1067, en: "A quiet smile", am: "ፈገግታ" },
+  { src: "/images/memorial/doctor-scrubs.webp", w: 1067, h: 1600, en: "Dr. Mesfin in his scrubs", am: "ዶ/ር መስፍን በሥራ ልብሳቸው" },
+  { src: "/images/memorial/doctor-white-coat.webp", w: 1067, h: 1600, en: "In his white coat", am: "በነጭ የሕክምና ካፖርታቸው" },
+  { src: "/images/memorial/studio-portrait.webp", w: 1600, h: 1067, en: "In thought", am: "በሐሳብ ውስጥ" },
+  { src: "/images/memorial/graduation-cap.webp", w: 1067, h: 1600, en: "In cap and gown", am: "በምረቃ ልብስ" },
 ];
+
+/** The portrait at the top of the page. */
+export const MEMORIAL_PORTRAIT = MEMORIAL_PHOTOS[0];
 
 /** His short life story, as written by the family and the parish (Amharic). */
 export const BIOGRAPHY_AM = {

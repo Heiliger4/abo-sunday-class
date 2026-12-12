@@ -444,7 +444,7 @@ const am: Dictionary = {
     bioNote: "",
     galleryEyebrow: "ስናስታውሳቸው",
     galleryTitle: "የሕይወታቸው ትዝታዎች",
-    galleryBody: "ከአገልግሎታቸው፣ ከትምህርታቸውና ከወደዱት ደብር ሕይወት የተወሰዱ ፎቶዎች።",
+    galleryBody: "ከምረቃቸው፣ ከሕክምና ሥራቸውና ከሌሎች ጊዜያት የተወሰዱ ፎቶዎች።",
     prayerEn: "",
     open: "ፎቶውን ክፈት",
     close: "ዝጋ",

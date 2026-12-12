@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { EthiopianCross } from "@/components/brand/ethiopian-cross";
 import { MemorialGallery } from "@/components/site/memorial-gallery";
 import { getDictionary, pick } from "@/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { BIOGRAPHY_AM, MEMORIAL_PHOTOS } from "@/lib/memorial";
-import { jsonLd, pageSeo } from "@/lib/seo";
+import { BIOGRAPHY_AM, MEMORIAL_PHOTOS, MEMORIAL_PORTRAIT } from "@/lib/memorial";
+import { jsonLd, pageSeo, SITE_URL } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -14,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/memorial/mesfin-ayalew",
     title: `${t.memorial.eyebrow} · ${t.memorial.name}`,
     description: locale === "am" ? BIOGRAPHY_AM.paragraphs[0].slice(0, 220) : t.memorial.summary.slice(0, 220),
+    images: [{ url: "/images/memorial/share.jpg", width: 1200, height: 630, alt: t.memorial.name }],
   });
 }
 
@@ -49,8 +51,7 @@ export default async function MemorialPage() {
     <div className="heaven">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: jsonLd({
+        dangerouslySetInnerHTML={jsonLd({
             "@context": "https://schema.org",
             "@type": "Person",
             name: "Mesfin Ayalew",
@@ -58,9 +59,9 @@ export default async function MemorialPage() {
             honorificPrefix: "Deacon Dr.",
             birthDate: "1998-06-19",
             deathDate: "2026-12-03",
+            image: `${SITE_URL}${MEMORIAL_PORTRAIT.src}`,
             alumniOf: "Addis Ababa University",
-          }),
-        }}
+          })}
       />
       <span className="heaven-rays" aria-hidden />
 
@@ -68,12 +69,25 @@ export default async function MemorialPage() {
       <header className="relative px-4 pt-36 pb-16 text-center sm:pt-44">
         <Dove className="heaven-dove absolute top-28 right-[6%] w-28 text-white drop-shadow-[0_10px_20px_oklch(0.5_0.08_250/0.35)] sm:w-44 dark:text-white/80" />
         <div className="stagger relative mx-auto max-w-3xl">
-          <EthiopianCross
-            animated
-            className="mx-auto size-24 text-[oklch(0.72_0.13_78)] drop-shadow-[0_0_30px_oklch(0.9_0.12_85)] dark:text-gold"
-            strokeWidth={2}
-          />
-          <p style={{ "--i": 1 } as React.CSSProperties} className="mt-8 text-xs font-semibold tracking-[0.35em] text-[oklch(0.42_0.08_250)] uppercase dark:text-gold/80">
+          <div className="relative mx-auto w-52 sm:w-64">
+            <div className="overflow-hidden rounded-t-[9rem] rounded-b-2xl bg-white p-2 shadow-[0_30px_60px_-25px_oklch(0.35_0.08_250/0.8)] ring-1 ring-gold/50 dark:bg-card">
+              <Image
+                src={MEMORIAL_PORTRAIT.src}
+                alt={m.name}
+                width={MEMORIAL_PORTRAIT.w}
+                height={MEMORIAL_PORTRAIT.h}
+                priority
+                sizes="256px"
+                className="aspect-[4/5] w-full rounded-t-[8.5rem] rounded-b-xl object-cover object-top"
+              />
+            </div>
+            <EthiopianCross
+              animated
+              className="absolute -bottom-7 left-1/2 size-14 -translate-x-1/2 text-[oklch(0.72_0.13_78)] drop-shadow-[0_0_14px_white] dark:text-gold dark:drop-shadow-none"
+              strokeWidth={2.6}
+            />
+          </div>
+          <p style={{ "--i": 1 } as React.CSSProperties} className="mt-12 text-xs font-semibold tracking-[0.35em] text-[oklch(0.42_0.08_250)] uppercase dark:text-gold/80">
             {m.eyebrow}
           </p>
           <h1 style={{ "--i": 2 } as React.CSSProperties} className="mt-4 font-heading text-5xl leading-tight font-semibold text-[oklch(0.25_0.05_260)] sm:text-7xl dark:text-white">

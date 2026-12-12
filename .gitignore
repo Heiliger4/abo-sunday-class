@@ -43,3 +43,6 @@ next-env.d.ts
 # uploaded files
 /storage
 !.env.example
+
+# full-size photo originals (optimized copies live in public/images)
+/public/img
