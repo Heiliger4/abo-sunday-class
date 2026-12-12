@@ -1,18 +1,18 @@
 "use client";
-import { Eye, EyeOff, Wand2 } from "lucide-react";
+import { Wand2 } from "lucide-react";
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 const ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function PasswordField({ name, label, generateLabel }: { name: string; label: string; generateLabel: string }) {
+export function PasswordField({ name, label, generateLabel, labels }: { name: string; label: string; generateLabel: string; labels: { show: string; hide: string } }) {
   const [value, setValue] = useState("");
-  const [show, setShow] = useState(false);
+  const [made, setMade] = useState(0); // a generated password is shown, so it can be copied
   const generate = () => {
     const bytes = crypto.getRandomValues(new Uint32Array(10));
     setValue(Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join(""));
-    setShow(true);
+    setMade((n) => n + 1);
   };
   return (
     <div className="space-y-1.5">
@@ -21,26 +21,20 @@ export function PasswordField({ name, label, generateLabel }: { name: string; la
         <span className="text-destructive">*</span>
       </Label>
       <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Input
+        <div className="flex-1">
+          <PasswordInput
+            key={made}
+            forceShow={made > 0}
+            labels={labels}
             id={name}
             name={name}
-            type={show ? "text" : "password"}
             value={value}
             onChange={(e) => setValue(e.target.value)}
             minLength={8}
             required
             autoComplete="new-password"
-            className="pr-10 font-mono"
+            className="font-mono"
           />
-          <button
-            type="button"
-            onClick={() => setShow((v) => !v)}
-            className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground"
-            aria-label="toggle"
-          >
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
         </div>
         <button
           type="button"

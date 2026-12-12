@@ -97,7 +97,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
               <TextField label={t.users.phone} name="phone" type="tel" />
               <TextField label={t.users.email} name="email" type="email" />
             </div>
-            <PasswordField name="password" label={t.users.initialPassword} generateLabel={t.users.generate} />
+            <PasswordField name="password" label={t.users.initialPassword} generateLabel={t.users.generate} labels={{ show: t.signIn.show, hide: t.signIn.hide }} />
             <SelectField
               label={`${t.users.assignSection} (${t.roles.student})`}
               name="sectionId"
@@ -185,7 +185,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
                             }
                           >
                             <input type="hidden" name="userId" value={u.id} />
-                            <PasswordField name="password" label={t.users.newPassword} generateLabel={t.users.generate} />
+                            <PasswordField name="password" label={t.users.newPassword} generateLabel={t.users.generate} labels={{ show: t.signIn.show, hide: t.signIn.hide }} />
                           </FormDialog>
                           <ConfirmAction
                             action={setUserActiveAction}

@@ -1,9 +1,10 @@
 "use client";
-import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Loader2, LogIn } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
 
 type Labels = {
@@ -20,13 +21,12 @@ type Labels = {
   invalid: string;
   tooMany: string;
   deactivated: string;
+  failed: string;
   required: string;
 };
 
 export function SignInForm({ labels, portalHref }: { labels: Labels; portalHref: string }) {
-  const router = useRouter();
   const search = useSearchParams();
-  const [show, setShow] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
@@ -42,18 +42,22 @@ export function SignInForm({ labels, portalHref }: { labels: Labels; portalHref:
     }
     setPending(true);
     setError(null);
-    const { error: err } = await authClient.signIn.username({ username, password });
+    const { error: err } = await authClient.signIn
+      .username({ username, password })
+      .catch(() => ({ error: { status: 0, code: undefined } })); // no connection
     if (err) {
       setPending(false);
       if (err.status === 429) setError(labels.tooMany);
       else if (err.code === "BANNED_USER" || err.status === 403) setError(labels.deactivated);
-      else setError(labels.invalid);
+      else if (err.status === 400 || err.status === 401 || err.status === 422) setError(labels.invalid);
+      else setError(labels.failed);
       return;
     }
     const next = search.get("next");
     const safe = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : portalHref;
-    router.replace(safe);
-    router.refresh();
+    // A full page load: the router may still remember the signed-out redirect from
+    // /portal back to this page, which would leave the visitor stuck here.
+    window.location.replace(safe);
   }
 
   return (
@@ -84,27 +88,16 @@ export function SignInForm({ labels, portalHref }: { labels: Labels; portalHref:
             {labels.forgot}
           </button>
         </div>
-        <div className="relative">
-          <Input
-            id="password"
-            name="password"
-            type={show ? "text" : "password"}
-            autoComplete="current-password"
-            required
-            placeholder={labels.passwordPlaceholder}
-            className="h-12 rounded-xl bg-background/60 px-4 pr-12 text-base"
-            aria-invalid={Boolean(error)}
-          />
-          <button
-            type="button"
-            onClick={() => setShow((v) => !v)}
-            className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={show ? labels.hide : labels.show}
-            title={show ? labels.hide : labels.show}
-          >
-            {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
-        </div>
+        <PasswordInput
+          id="password"
+          name="password"
+          labels={labels}
+          autoComplete="current-password"
+          required
+          placeholder={labels.passwordPlaceholder}
+          className="h-12 rounded-xl bg-background/60 px-4 text-base"
+          aria-invalid={Boolean(error)}
+        />
         {showHelp ? (
           <p className="animate-in fade-in slide-in-from-top-1 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
             {labels.forgotHelp}

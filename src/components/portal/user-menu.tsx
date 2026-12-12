@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Globe, LogOut, User } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -30,7 +29,6 @@ export function UserMenu({
   homeHref: string;
   labels: { profile: string; signOut: string; viewSite: string };
 }) {
-  const router = useRouter();
   const initials = name
     .split(/\s+/)
     .map((p) => p[0])
@@ -69,8 +67,7 @@ export function UserMenu({
           variant="destructive"
           onSelect={async () => {
             await authClient.signOut();
-            router.replace(homeHref);
-            router.refresh();
+            window.location.replace(homeHref); // full load, so no private page stays in memory
           }}
         >
           <LogOut className="size-4" /> {labels.signOut}

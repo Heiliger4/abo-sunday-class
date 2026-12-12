@@ -517,6 +517,7 @@ const en = {
     invalid: "Invalid username or password.",
     tooMany: "Too many attempts. Please wait a minute and try again.",
     deactivated: "This account has been deactivated. Please contact the administrator.",
+    failed: "Could not sign in right now. Check your connection and try again.",
   },
   roles: { admin: "Administrator", teacher: "Teacher", student: "Student", media: "Media manager" },
   portal: {

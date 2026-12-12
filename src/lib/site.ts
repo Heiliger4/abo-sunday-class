@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export type SiteSettings = {
@@ -159,6 +159,7 @@ export async function getHomeStats() {
   const rows = await db
     .select({ role: schema.user.role, n: count() })
     .from(schema.user)
+    .where(notLike(schema.user.email, "%@demo.local")) // demo people are not real members
     .groupBy(schema.user.role);
   const [p] = await db.select({ n: count() }).from(schema.program).where(eq(schema.program.published, true));
   const by = Object.fromEntries(rows.map((r) => [r.role, r.n]));

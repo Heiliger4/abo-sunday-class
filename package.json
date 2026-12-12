@@ -12,6 +12,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
     "db:seed:content": "tsx --conditions=react-server scripts/seed-content.ts",
+    "db:seed:demo": "tsx --conditions=react-server scripts/seed-demo.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
