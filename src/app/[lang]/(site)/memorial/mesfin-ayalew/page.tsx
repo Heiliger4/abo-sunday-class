@@ -4,7 +4,7 @@ import { EthiopianCross } from "@/components/brand/ethiopian-cross";
 import { MemorialGallery } from "@/components/site/memorial-gallery";
 import { getDictionary, pick } from "@/i18n";
 import { getLocale } from "@/lib/i18n-server";
-import { BIOGRAPHY_AM, MEMORIAL_PHOTOS, MEMORIAL_PORTRAIT } from "@/lib/memorial";
+import { BIOGRAPHY_AM, BIOGRAPHY_EN, MEMORIAL_PHOTOS, MEMORIAL_PORTRAIT } from "@/lib/memorial";
 import { jsonLd, pageSeo, SITE_URL } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,6 +46,7 @@ export default async function MemorialPage() {
   const locale = await getLocale();
   const t = getDictionary(locale);
   const m = t.memorial;
+  const bio = locale === "am" ? BIOGRAPHY_AM : BIOGRAPHY_EN;
   const photos = MEMORIAL_PHOTOS.map((p) => ({ src: p.src, w: p.w, h: p.h, caption: pick(locale, p.en, p.am) }));
   return (
     <div className="heaven">
@@ -119,27 +120,19 @@ export default async function MemorialPage() {
       {/* His life story */}
       <section className="relative px-4 pb-20">
         <div className="mx-auto max-w-4xl">
-          {locale !== "am" ? (
-            <div className="heaven-card mb-8 rounded-2xl p-7 sm:p-10" data-reveal>
-              <h2 className="font-heading text-3xl font-semibold">{m.summaryTitle}</h2>
-              <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{m.summary}</p>
-              <p className="mt-6 text-sm text-muted-foreground italic">{m.bioNote}</p>
-            </div>
-          ) : null}
-          <article lang="am" className="heaven-card rounded-2xl p-7 sm:p-12" data-reveal>
+          <article lang={locale} className="heaven-card rounded-2xl p-7 sm:p-12" data-reveal>
             <h2 className="text-center font-heading text-3xl font-bold text-[oklch(0.3_0.06_260)] underline decoration-gold/60 decoration-2 underline-offset-8 sm:text-4xl dark:text-white">
-              {BIOGRAPHY_AM.title}
+              {bio.title}
             </h2>
-            <div className="mt-10 space-y-6 text-[1.08rem] leading-[2.05] text-foreground/90">
-              {BIOGRAPHY_AM.paragraphs.map((para) => (
-                <p key={para.slice(0, 24)} className="text-justify">
+            <div className="mt-10 space-y-6 text-[1.08rem] leading-[1.95] text-foreground/90">
+              {bio.paragraphs.map((para) => (
+                <p key={para.slice(0, 24)} className={locale === "am" ? "text-justify" : undefined}>
                   {para}
                 </p>
               ))}
             </div>
             <div className="mt-12 rounded-xl bg-gradient-to-r from-transparent via-gold/15 to-transparent px-4 py-6 text-center">
-              <p className="font-heading text-2xl font-bold text-[oklch(0.35_0.07_260)] dark:text-gold">{BIOGRAPHY_AM.prayer}</p>
-              {m.prayerEn ? <p lang="en" className="mt-2 text-muted-foreground italic">{m.prayerEn}</p> : null}
+              <p className="font-heading text-2xl font-bold text-[oklch(0.35_0.07_260)] dark:text-gold">{bio.prayer}</p>
             </div>
           </article>
         </div>
