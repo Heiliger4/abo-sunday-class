@@ -1,0 +1,124 @@
+"use client";
+import Image from "next/image";
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+
+type Labels = { play: string; pause: string; mute: string; unmute: string };
+
+/**
+ * Cinematic background video:
+ * 1. A local poster paints instantly (LCP) with a slow Ken Burns drift.
+ * 2. Once the page is idle, the YouTube player is mounted (privacy-enhanced domain),
+ *    muted and looping, then cross-faded in. No recommendations, no branding chrome.
+ * 3. On Save-Data or reduced-motion, the video only loads when the visitor presses play.
+ */
+export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster: string; labels: Labels }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const playing = mounted && !paused;
+  const [muted, setMuted] = useState(true);
+
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (conn?.saveData || reduce) return; // load only when the visitor presses play
+    const start = () => setMounted(true);
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(start, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = setTimeout(start, 1200);
+    return () => clearTimeout(id);
+  }, []);
+
+  const command = useCallback((func: string) => {
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*");
+  }, []);
+
+  const togglePlay = () => {
+    if (!mounted) {
+      setMounted(true);
+      setPaused(false);
+      return;
+    }
+    command(playing ? "pauseVideo" : "playVideo");
+    setPaused(playing);
+  };
+  const toggleMute = () => {
+    command(muted ? "unMute" : "mute");
+    setMuted(!muted);
+  };
+
+  const params = new URLSearchParams({
+    autoplay: "1",
+    mute: "1",
+    loop: "1",
+    playlist: videoId,
+    controls: "0",
+    rel: "0",
+    playsinline: "1",
+    modestbranding: "1",
+    iv_load_policy: "3",
+    disablekb: "1",
+    fs: "0",
+    enablejsapi: "1",
+  });
+
+  return (
+    <>
+      <div className="absolute inset-0 overflow-hidden" aria-hidden>
+        <Image
+          src={poster}
+          alt=""
+          fill
+          priority
+          fetchPriority="high"
+          quality={75}
+          sizes="100vw"
+          className="animate-ken-burns object-cover"
+        />
+        {mounted ? (
+          <iframe
+            ref={frame}
+            title="Hero video"
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?${params}`}
+            allow="autoplay; encrypted-media; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            tabIndex={-1}
+            onLoad={() => window.setTimeout(() => setVisible(true), 1800)}
+            className={cn(
+              "pointer-events-none absolute top-1/2 left-1/2 h-[56.25vw] min-h-full w-screen min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 scale-[1.18] border-0 transition-opacity duration-[2000ms]",
+              visible ? "opacity-100" : "opacity-0",
+            )}
+          />
+        ) : null}
+      </div>
+
+      <div className="absolute right-4 bottom-6 z-20 flex gap-2 sm:right-8 sm:bottom-8">
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={playing ? labels.pause : labels.play}
+          title={playing ? labels.pause : labels.play}
+          className="grid size-11 place-items-center rounded-md border border-white/25 bg-black/30 text-white backdrop-blur-md transition hover:scale-105 hover:border-gold hover:text-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+        >
+          {playing ? <Pause className="size-4" /> : <Play className="size-4 translate-x-px" />}
+        </button>
+        {mounted ? (
+          <button
+            type="button"
+            onClick={toggleMute}
+            aria-label={muted ? labels.unmute : labels.mute}
+            title={muted ? labels.unmute : labels.mute}
+            className="grid size-11 place-items-center rounded-md border border-white/25 bg-black/30 text-white backdrop-blur-md transition hover:scale-105 hover:border-gold hover:text-gold focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none"
+          >
+            {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+}
