@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { StopMediaOnLeave } from "@/components/stop-media";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, Clock, Hash } from "lucide-react";
@@ -157,7 +158,9 @@ async function PostContent({ params }: { params: PageProps<"/[lang]/blog/[slug]"
 
       <article className="bg-parchment py-16 sm:py-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <div className="prose-sacred drop-cap" lang={useAm ? "am" : undefined} dangerouslySetInnerHTML={{ __html: html }} />
+          <StopMediaOnLeave>
+            <div className="prose-sacred drop-cap" lang={useAm ? "am" : undefined} dangerouslySetInnerHTML={{ __html: html }} />
+          </StopMediaOnLeave>
 
           <div className="mt-14 flex flex-col gap-6 border-t border-gold/25 pt-8 sm:flex-row sm:items-center sm:justify-between">
             {post.tags.length ? (

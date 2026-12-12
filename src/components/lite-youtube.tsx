@@ -1,7 +1,8 @@
 "use client";
 import Image from "next/image";
 import { Play } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { silence } from "@/components/stop-media";
 import { ytThumb } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
 
@@ -20,10 +21,21 @@ export function LiteYouTube({
   autoLoad?: boolean;
 }) {
   const [active, setActive] = useState(autoLoad);
+  const frame = useRef<HTMLIFrameElement>(null);
+  // Leaving the page stops the video at once; coming back shows the play button.
+  useLayoutEffect(() => {
+    if (!active) return;
+    const f = frame.current;
+    return () => {
+      silence(f);
+      setActive(false);
+    };
+  }, [active]);
   return (
     <div className={cn("relative aspect-video w-full overflow-hidden rounded-xl bg-black", className)}>
       {active ? (
         <iframe
+          ref={frame}
           className="absolute inset-0 size-full border-0"
           src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
           title={title}

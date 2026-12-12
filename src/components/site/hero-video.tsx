@@ -1,7 +1,8 @@
 "use client";
 import Image from "next/image";
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { silence } from "@/components/stop-media";
 import { cn } from "@/lib/utils";
 
 type Labels = { play: string; pause: string; mute: string; unmute: string };
@@ -21,6 +22,19 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
   const [paused, setPaused] = useState(false);
   const playing = mounted && !paused;
   const [muted, setMuted] = useState(true);
+
+  // Leaving the page stops the video at once; coming back starts it afresh, muted.
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    const f = frame.current;
+    return () => {
+      silence(f);
+      setMounted(false);
+      setVisible(false);
+      setPaused(false);
+      setMuted(true);
+    };
+  }, [mounted]);
 
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
