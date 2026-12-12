@@ -73,7 +73,8 @@ export default async function ReportsPage() {
   const sectionLabel = new Map(courses.map((c) => [c.sectionId, `${pick(locale, c.levelName, c.levelNameAm)} · ${c.sectionName}`]));
   const courseLabel = (id: string) => {
     const c = courses.find((x) => x.id === id);
-    return c ? `${pick(locale, c.subjectName, c.subjectNameAm)} · ${c.sectionName}` : id;
+    // The level without its age range: "Youth", not "Youth (Ages 14-18)".
+    return c ? `${pick(locale, c.subjectName, c.subjectNameAm)} · ${pick(locale, c.levelName, c.levelNameAm).split(" (")[0]} ${c.sectionName}` : id;
   };
   const enrolledBy = new Map(enrolled.map((e) => [e.sectionId, e.n]));
   const subsBy = new Map(submissions.map((s) => [s.courseId, s.n]));
