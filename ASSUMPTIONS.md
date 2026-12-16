@@ -20,7 +20,7 @@ Decisions taken where the Sunday School specification was silent, or where it me
 | Q14 | CSV or pasted Excel cells, at most 200 students at a time, with a check first | Reads Excel data without another library |
 | Q15 | No SMS or Telegram | Default |
 | Q16 | Servants, history and gallery are public; one switch makes them members-only | Default |
-| Q17, Q18 | **Confirmed by the owner:** the main admin enters and changes the servants' stories, the church history and the photos in the portal. Nobody is added automatically, and the detailed example people, dates and events are invented; they are marked "Sample" in the admin desk only, and are seeded only into a local database, never the live one | Owner's decision, 2026-12-16 |
+| Q17, Q18 | **Confirmed by the owner:** the main admin enters and changes the servants' stories, the church history and the photos in the portal. Nobody is added automatically, and the detailed example people, dates and events are invented; they are marked "Sample" in the admin desk only, history is seeded only locally; nine example servants are also on the live site at the owner's request, until they are edited | Owner's decision, 2026-12-16 |
 | Q19 | **Confirmed by the owner:** the main admin records and changes the consent of each servant and photo. Without consent the database itself refuses to publish | Owner's decision, 2026-12-16; BR28 |
 
 ## Other decisions

@@ -15,6 +15,7 @@
     "db:seed:content": "tsx --conditions=react-server scripts/seed-content.ts",
     "db:seed:demo": "tsx --conditions=react-server scripts/seed-demo.ts",
     "db:seed:gallery": "tsx --conditions=react-server scripts/seed-gallery.ts",
+    "db:seed:servants": "tsx --conditions=react-server scripts/seed-servants.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

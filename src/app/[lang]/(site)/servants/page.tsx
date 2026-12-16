@@ -10,7 +10,9 @@ import { pageSeo } from "@/lib/seo";
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const L = getDictionary(locale).pillars.showcase;
-  return pageSeo({ locale, path: "/servants", title: L.servants, description: L.servantsIntro });
+  // While every entry is still an example, search engines should not pick the names up.
+  const examplesOnly = (await publishedServants()).every((s) => s.isSample);
+  return { ...pageSeo({ locale, path: "/servants", title: L.servants, description: L.servantsIntro }), ...(examplesOnly ? { robots: { index: false } } : {}) };
 }
 
 export default async function ServantsPage() {

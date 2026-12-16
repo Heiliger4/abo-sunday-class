@@ -22,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [courses, posts, servants, albums, { showcasePublic }, has] = await Promise.all([getPublishedOnlineCourses(), getPublishedSlugs(), publishedServants(), publishedAlbums(), getSiteSettings(), showcaseFilled()]);
   const showcase = showcasePublic
     ? [
-        ...(has.servants ? entry("/servants", 0.7, "monthly") : []),
+        ...(servants.some((s) => !s.isSample) ? entry("/servants", 0.7, "monthly") : []),
         ...(has.history ? entry("/history", 0.7, "monthly") : []),
         ...(has.gallery ? entry("/gallery", 0.6, "weekly") : []),
         // Sample entries are placeholders, not something to be found in a search.

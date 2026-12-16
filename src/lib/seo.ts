@@ -3,9 +3,10 @@ import { lp, type Locale } from "@/i18n";
 import { SITE_URL } from "@/lib/site-url";
 
 export { SITE_URL };
-/** The share card, one per language (1200 × 630, under 300 KB so WhatsApp shows it). */
+/** Chat apps remember a picture by its address: give it a new file name whenever it changes.
+ * The share card, one per language (1200 × 630, under 300 KB so WhatsApp shows it). */
 export const ogImage = (locale: Locale) => ({
-  url: `/og-${locale}.jpg`,
+  url: `/share-church-${locale}.jpg`,
   width: 1200,
   height: 630,
   type: "image/jpeg",
