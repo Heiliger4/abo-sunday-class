@@ -30,15 +30,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
         homeHref={lp(locale, "/")}
         name={locale === "am" ? s.nameAm || s.nameEn : s.nameEn}
         tagline={locale === "am" ? s.taglineAm || s.taglineEn : s.taglineEn}
+        // Only the main ones; the footer has every page.
         links={[
           { href: lp(locale, "/about"), label: t.nav.about },
           { href: lp(locale, "/servants"), label: t.nav.servants },
-          { href: lp(locale, "/history"), label: t.nav.history },
           { href: lp(locale, "/gallery"), label: t.nav.gallery },
-          { href: lp(locale, "/blog"), label: t.nav.blog },
           { href: lp(locale, "/schedule"), label: t.nav.schedule },
-    { href: lp(locale, "/calendar"), label: t.nav.calendar },
-          { href: lp(locale, "/courses"), label: t.nav.courses },
           { href: lp(locale, "/announcements"), label: t.nav.announcements },
         ]}
         menuLabel={t.nav.menu}

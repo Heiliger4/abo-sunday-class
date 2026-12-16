@@ -26,7 +26,7 @@ export function Logo({
         <Image src="/images/holy-crosses/mark.webp" alt="" width={88} height={88} className="size-9" />
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className={cn("line-clamp-2 font-heading text-[0.95rem] leading-[1.15] font-semibold text-balance sm:text-lg sm:leading-tight", light ? "text-white" : "text-foreground")}>
+        <span className={cn("line-clamp-2 font-heading text-[0.95rem] leading-[1.15] font-semibold text-balance sm:text-lg sm:leading-tight", tagline && "xl:whitespace-nowrap", light ? "text-white" : "text-foreground")}>
           {name}
         </span>
         {tagline ? (

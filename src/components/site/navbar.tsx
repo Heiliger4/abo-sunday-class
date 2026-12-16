@@ -52,7 +52,7 @@ export function Navbar({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const mq = window.matchMedia("(min-width: 1280px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const onMq = () => mq.matches && setOpen(false);
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
@@ -79,7 +79,7 @@ export function Navbar({
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Logo href={homeHref} name={name} tagline={tagline} light={transparent} className="min-w-0 shrink" />
 
-        <ul className="hidden shrink-0 items-center gap-0.5 xl:flex">
+        <ul className="hidden shrink-0 items-center gap-0.5 lg:flex">
           {links.map((l) => (
             <li key={l.href}>
               <Link
@@ -108,7 +108,7 @@ export function Navbar({
           <ThemeToggle label={themeLabel} />
           <button
             type="button"
-            className="ml-0.5 grid size-11 place-items-center rounded-md hover:bg-foreground/10 xl:hidden"
+            className="ml-0.5 grid size-11 place-items-center rounded-md hover:bg-foreground/10 lg:hidden"
             aria-label={menuLabel}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -120,7 +120,7 @@ export function Navbar({
 
       <div
         className={cn(
-          "grid overflow-hidden transition-[grid-template-rows] duration-500 xl:hidden",
+          "grid overflow-hidden transition-[grid-template-rows] duration-500 lg:hidden",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
         inert={!open}
