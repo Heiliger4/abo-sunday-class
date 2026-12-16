@@ -6,19 +6,20 @@ import { EmptyState, PageHeader } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
 import { portalPage } from "@/lib/page";
+import { isFullCourseAdmin } from "@/lib/permissions";
 import { deleteSubjectAction, saveSubjectAction } from "@/server/admin";
 
 export default async function SubjectsPage() {
-  const { t } = await portalPage(["admin"]);
+  const { t } = await portalPage(isFullCourseAdmin);
   const subjects = await db.select().from(schema.subject).orderBy(asc(schema.subject.code));
   const form = (s?: (typeof subjects)[number]) => (
     <>
       {s ? <input type="hidden" name="id" value={s.id} /> : null}
       <div className="grid grid-cols-3 gap-3">
         <TextField label={t.academic.code} name="code" defaultValue={s?.code} required maxLength={12} />
-        <TextField label={`${t.common.name} (EN)`} name="name" defaultValue={s?.name} required className="col-span-2" />
+        <TextField label={`${t.common.name} (${t.common.english})`} name="name" defaultValue={s?.name} required className="col-span-2" />
       </div>
-      <TextField label={`${t.common.name} (አማ)`} name="nameAm" defaultValue={s?.nameAm ?? ""} />
+      <TextField label={`${t.common.name} (${t.common.amharic})`} name="nameAm" defaultValue={s?.nameAm ?? ""} />
       <TextAreaField label={t.common.description} name="description" defaultValue={s?.description ?? ""} rows={3} />
     </>
   );

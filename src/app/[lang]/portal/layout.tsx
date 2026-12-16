@@ -29,7 +29,7 @@ export default function PortalLayout({ children }: LayoutProps<"/[lang]/portal">
 async function Shell({ children }: { children: React.ReactNode }) {
   const { locale, t } = await getDict();
   const [user, s] = await Promise.all([requireUser(locale), getSiteSettings()]);
-  const groups = navFor(user.role, locale, t);
+  const groups = navFor(user, locale, t);
   const name = locale === "am" ? s.nameAm || s.nameEn : s.nameEn;
   const brand = <Logo href={lp(locale, "/portal")} name={name} />;
   return (

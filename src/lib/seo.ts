@@ -9,7 +9,7 @@ export const ogImage = (locale: Locale) => ({
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: locale === "am" ? "ሳሪስ አቦ ሰንበት ትምህርት ቤት" : "Saris Abo Sunday School",
+  alt: locale === "am" ? "ሳሪስ አቦ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን" : "Saris Abo Orthodox Tewahedo Church",
 });
 
 /** Canonical + hreflang alternates + Open Graph/Twitter for a public page. */
@@ -39,7 +39,7 @@ export function pageSeo({
     },
     openGraph: {
       type,
-      siteName: locale === "am" ? "ሳሪስ አቦ ሰንበት ትምህርት ቤት" : "Saris Abo Sunday School",
+      siteName: locale === "am" ? "ሳሪስ አቦ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን" : "Saris Abo Orthodox Tewahedo Church",
       url: lp(locale, path),
       title: plain,
       description,

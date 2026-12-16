@@ -4,7 +4,10 @@ import { BookOpen, CalendarCheck, GraduationCap, Library, Users } from "lucide-r
 import { ColumnChart, PieChart, TrendChart } from "@/components/portal/charts";
 import { Panel, PageHeader, Pill, StatCard } from "@/components/portal/ui";
 import { db, schema } from "@/db";
-import { formatDateTime, pick } from "@/i18n";
+import { BarList } from "@/components/portal/bar-list";
+import { placementRows } from "@/domain/reports";
+import { formatDateTime, pick, type Dictionary, type Locale } from "@/i18n";
+import { PILLARS } from "@/lib/permissions";
 import { getCurrentYear } from "@/lib/access";
 import { attendanceSlices, attendanceTrend, publishedPercents, scoreBins, shortLevel } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
@@ -43,13 +46,14 @@ export default async function AdminDashboard() {
           .select({ name: schema.level.name, nameAm: schema.level.nameAm, n: count(schema.enrollment.id) })
           .from(schema.level)
           .leftJoin(schema.section, and(eq(schema.section.levelId, schema.level.id), eq(schema.section.academicYearId, year.id)))
-          .leftJoin(schema.enrollment, eq(schema.enrollment.sectionId, schema.section.id))
+          .leftJoin(schema.enrollment, and(eq(schema.enrollment.sectionId, schema.section.id), eq(schema.enrollment.status, "active")))
           .groupBy(schema.level.id, schema.level.name, schema.level.nameAm, schema.level.sortOrder)
           .orderBy(schema.level.sortOrder)
       : Promise.resolve([]),
     attendanceTrend(locale, year?.startDate ?? "1970-01-01"),
     year ? publishedPercents(null, year.id) : [],
   ]);
+  const placements = await placementRows(year?.id ?? null);
   const by = Object.fromEntries(roles.map((r) => [r.role, r.n]));
   const attTotal = att.reduce((a, r) => a + r.n, 0);
   const attPresent = att.filter((r) => r.status === "present" || r.status === "late").reduce((a, r) => a + r.n, 0);
@@ -62,7 +66,7 @@ export default async function AdminDashboard() {
         subtitle={year ? `${t.academic.year}: ${year.name}` : t.portal.empty.noCurrentYear}
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard index={0} label={t.portal.stats.students} value={by.student ?? 0} icon={<GraduationCap className="size-5" />} />
+        <StatCard index={0} label={t.portal.stats.students} value={placements.length} icon={<GraduationCap className="size-5" />} />
         <StatCard index={1} label={t.portal.stats.teachers} value={by.teacher ?? 0} icon={<Users className="size-5" />} tone="gold" />
         <StatCard index={2} label={t.portal.stats.sections} value={sections.n} icon={<Library className="size-5" />} tone="green" />
         <StatCard
@@ -99,6 +103,7 @@ export default async function AdminDashboard() {
           />
         </Panel>
       </div>
+      <PillarOverview t={t} locale={locale} p={p} rows={placements} />
       <QuickLinks p={p} t={t} />
       <div className="mt-6">
         <Panel
@@ -129,11 +134,11 @@ export default async function AdminDashboard() {
 
 function QuickLinks({ p, t }: { p: (s: string) => string; t: Awaited<ReturnType<typeof portalPage>>["t"] }) {
   const items = [
-    { href: p("/admin/users"), label: t.users.newUser },
+    { href: p("/students"), label: t.pillars.students.register },
+    { href: p("/roles"), label: t.pillars.roles.assign },
     { href: p("/admin/academic"), label: t.academic.newSection },
     { href: p("/admin/courses"), label: t.academic.newCourse },
     { href: p("/admin/enrollments"), label: t.academic.enroll },
-    { href: p("/admin/online-courses"), label: t.online.newCourse },
     { href: p("/announcements"), label: t.teacher.newAnnouncement },
   ];
   return (
@@ -151,3 +156,35 @@ function QuickLinks({ p, t }: { p: (s: string) => string; t: Awaited<ReturnType<
   );
 }
 
+
+/** Every pillar at a glance: how many students it has, in which groups, and who is still without a place. */
+function PillarOverview({ t, locale, p, rows }: { t: Dictionary; locale: Locale; p: (s: string) => string; rows: Awaited<ReturnType<typeof placementRows>> }) {
+  const c = t.pillars;
+  return (
+    <section className="mt-6">
+      <h2 className="mb-3 font-heading text-2xl font-semibold">{c.staff.perPillar}</h2>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {PILLARS.map((x) => {
+          const placed = rows.filter((r) => r[x]);
+          const groups = new Map<string, number>();
+          for (const r of placed) {
+            const label = pick(locale, r[x], r[`${x}Am`]);
+            // Several departments are joined in one text; classes are counted per grade.
+            for (const name of x === "department" ? label.split(", ") : [x === "course" ? label.split(" · ")[0] : label]) groups.set(name, (groups.get(name) ?? 0) + 1);
+          }
+          const without = rows.length - placed.length;
+          return (
+            <Panel
+              key={x}
+              title={c.pillar[x]}
+              hint={c.staff.placed.replace("{a}", String(placed.length)).replace("{b}", String(rows.length))}
+              actions={without ? <Link href={p(`/students?missing=${x}`)} className="text-sm font-medium underline decoration-gold/50 underline-offset-4">{c.students.missing[x]}: {without}</Link> : null}
+            >
+              <BarList empty={c.units.noMembers} rows={[...groups].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([label, value]) => ({ label, value, detail: String(value) }))} />
+            </Panel>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

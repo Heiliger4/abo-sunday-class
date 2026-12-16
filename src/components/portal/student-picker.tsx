@@ -7,17 +7,23 @@ export function StudentPicker({
   students,
   searchLabel,
   name = "studentIds[]",
+  single = false,
 }: {
-  students: { id: string; name: string; username: string | null; note?: string | null }[];
+  students: { id: string; name: string; username: string | null; nameAm?: string | null; note?: string | null }[];
   searchLabel: string;
   name?: string;
+  /** Choose one student instead of several. */
+  single?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const list = useMemo(() => {
+  const all = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? students.filter((x) => x.name.toLowerCase().includes(s) || x.username?.includes(s)) : students;
+    return s ? students.filter((x) => x.name.toLowerCase().includes(s) || x.username?.toLowerCase().includes(s) || x.nameAm?.includes(s)) : students;
   }, [q, students]);
+  // Thousands of rows would freeze a small phone; picked ones always stay in the form.
+  const list = [...all.slice(0, 100), ...all.slice(100).filter((x) => picked.has(x.id))];
+  const hidden = students.filter((x) => picked.has(x.id) && !list.includes(x));
   return (
     <div className="space-y-2">
       <div className="relative">
@@ -28,13 +34,13 @@ export function StudentPicker({
         {list.map((s) => (
           <label key={s.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted">
             <input
-              type="checkbox"
+              type={single ? "radio" : "checkbox"}
               name={name}
               value={s.id}
               checked={picked.has(s.id)}
               onChange={(e) =>
                 setPicked((prev) => {
-                  const n = new Set(prev);
+                  const n = new Set(single ? [] : prev);
                   if (e.target.checked) n.add(s.id);
                   else n.delete(s.id);
                   return n;
@@ -48,9 +54,12 @@ export function StudentPicker({
             {s.note ? <span className="text-xs text-muted-foreground">{s.note}</span> : null}
           </label>
         ))}
+        {hidden.map((x) => (
+          <input key={x.id} type="hidden" name={name} value={x.id} />
+        ))}
         {list.length === 0 ? <p className="p-3 text-center text-sm text-muted-foreground">-</p> : null}
       </div>
-      <p className="text-xs text-muted-foreground">{picked.size} ✓</p>
+      <p className="text-xs text-muted-foreground">{picked.size} ✓ {all.length > 100 ? `· ${list.length} / ${all.length}` : ""}</p>
     </div>
   );
 }

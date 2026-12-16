@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Saris Abo Sunday School",
+    name: "Saris Abo Orthodox Tewahedo Church",
     short_name: "Saris Abo",
     description: "Learning, spiritual growth and the traditions of the Ethiopian Orthodox Tewahedo Church.",
     start_url: "/",

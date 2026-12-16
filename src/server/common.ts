@@ -7,7 +7,10 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { defineAction, UserError, zs } from "@/lib/actions";
 import { assertCanTeach } from "@/lib/access";
+import { audit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
+import { isStaff, type Actor } from "@/lib/permissions";
+import { parseAudience, type Audience } from "@/domain/audience";
 
 export const changePasswordAction = defineAction(
   {
@@ -36,49 +39,60 @@ export const changePasswordAction = defineAction(
   },
 );
 
+/** Who may post notices: the main admin, the media manager, pillar admins and teachers. */
+const mayPost = (u: Actor) => u.role === "media" || isStaff(u);
+
 export const saveAnnouncementAction = defineAction(
   {
-    roles: ["admin", "teacher", "media"],
+    roles: mayPost,
     schema: z.object({
-      titleEn: zs.text(200),
+      titleEn: zs.optText(200),
       titleAm: zs.optText(200),
       bodyEn: z.string().trim().max(5000).default(""),
       bodyAm: zs.optText(5000),
-      audience: z.enum(["public", "all", "teachers", "students"]).default("students"),
-      courseId: z
-        .string()
-        .optional()
-        .transform((v) => (v ? v : null)),
+      /** "public", "all", "teachers", "students", "course:<id>" or "<grade, class, group…>:<id>" */
+      target: z.string().min(1).max(80),
       pinned: zs.bool,
       eventDate: zs.optDate,
+      publishOn: zs.optDate,
+      expiresOn: zs.optDate,
     }),
   },
-  async (input, { user }) => {
-    let values = input;
-    if (user.role === "teacher") {
-      // Teachers post only to the students of one of their own courses.
-      if (!input.courseId) throw new UserError("Choose a course");
-      await assertCanTeach(user, input.courseId);
-      values = { ...input, audience: "students", pinned: false };
-    } else if (user.role === "media") {
-      // The media manager speaks to the whole parish: public or all members, never one course.
-      values = { ...input, courseId: null, audience: input.audience === "all" ? "all" : "public" };
-    } else if (input.courseId) {
-      await assertCanTeach(user, input.courseId);
-    }
-    await db.insert(schema.announcement).values({ ...values, authorId: user.id });
-    if (values.audience === "public") updateTag("announcements");
+  async ({ target, titleEn, ...input }, { user, t }) => {
+    const title = titleEn ?? input.titleAm;
+    if (!title) throw new UserError(t.common.required);
+    if (input.publishOn && input.expiresOn && input.expiresOn < input.publishOn) throw new UserError("endDateAfterStart");
+    const main = user.grants.main;
+    const media = user.role === "media";
+    let audience: "public" | "all" | "teachers" | "students" = "students";
+    let where: Partial<Audience> & { courseId?: string } = {};
+    if (target === "public" || target === "all" || target === "teachers" || target === "students") {
+      // Only the main admin speaks to everyone; the media manager to the public and to all members.
+      if (!main && !(media && (target === "public" || target === "all"))) throw new UserError(t.common.forbidden);
+      audience = target;
+    } else if (target.startsWith("course:")) {
+      const courseId = target.slice(7);
+      await assertCanTeach(user, courseId);
+      where = { courseId };
+    } else where = await parseAudience(user, target);
+    const [row] = await db
+      .insert(schema.announcement)
+      .values({ ...input, titleEn: title, pinned: (main || media) && input.pinned, audience, ...where, authorId: user.id })
+      .returning({ id: schema.announcement.id });
+    await audit({ actorId: user.id, action: "announcement.create", entity: "announcement", entityId: row.id, after: { title, target } });
+    if (audience === "public") updateTag("announcements");
   },
 );
 
 export const deleteAnnouncementAction = defineAction(
-  { roles: ["admin", "teacher", "media"], schema: z.object({ id: zs.id }) },
+  { roles: mayPost, schema: z.object({ id: zs.id }) },
   async ({ id }, { user, t }) => {
     const [a] = await db.select().from(schema.announcement).where(eq(schema.announcement.id, id));
     if (!a) return;
     const mediaMayDelete = user.role === "media" && !a.courseId && (a.audience === "public" || a.audience === "all");
-    if (user.role !== "admin" && a.authorId !== user.id && !mediaMayDelete) throw new UserError(t.common.forbidden);
+    if (!user.grants.main && a.authorId !== user.id && !mediaMayDelete) throw new UserError(t.common.forbidden);
     await db.delete(schema.announcement).where(eq(schema.announcement.id, id));
+    await audit({ actorId: user.id, action: "announcement.delete", entity: "announcement", entityId: id, before: a });
     if (a.audience === "public") updateTag("announcements");
   },
 );

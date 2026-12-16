@@ -2,9 +2,10 @@ import { EmptyState, PageHeader, Panel, Pill } from "@/components/portal/ui";
 import { pick } from "@/i18n";
 import { rosterForSection, sectionsForTeacher } from "@/lib/access";
 import { portalPage } from "@/lib/page";
+import { isCourseAdmin, isTeacher } from "@/lib/permissions";
 
 export default async function TeacherStudents() {
-  const { t, locale, user } = await portalPage(["teacher", "admin"]);
+  const { t, locale, user } = await portalPage((u) => isTeacher(u) || isCourseAdmin(u));
   const sections = await sectionsForTeacher(user);
   const rosters = await Promise.all(sections.map((s) => rosterForSection(s.id)));
   return (

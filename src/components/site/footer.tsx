@@ -1,6 +1,7 @@
 import { mapDirections, mapPlace } from "@/lib/maps";
 import Link from "next/link";
 import { ExternalLink, Flame, GraduationCap, Mail, MapPin, Navigation, Phone } from "lucide-react";
+import { SacredCross } from "@/components/brand/sacred-cross";
 import { EthiopianCross } from "@/components/brand/ethiopian-cross";
 import { lp, type Dictionary, type Locale } from "@/i18n";
 import { siteCoords, type SiteSettings } from "@/lib/site";
@@ -20,6 +21,9 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
   const links = [
     { href: lp(locale, "/"), label: t.nav.home },
     { href: lp(locale, "/about"), label: t.nav.about },
+    { href: lp(locale, "/servants"), label: t.nav.servants },
+    { href: lp(locale, "/history"), label: t.nav.history },
+    { href: lp(locale, "/gallery"), label: t.nav.gallery },
     { href: lp(locale, "/#programs"), label: t.nav.programs },
     { href: lp(locale, "/blog"), label: t.nav.blog },
     { href: lp(locale, "/schedule"), label: t.nav.schedule },
@@ -32,10 +36,10 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
     <footer id="visit" className="relative scroll-mt-0 overflow-hidden bg-night text-[oklch(0.92_0.015_85)]">
       <div className="tilet w-full opacity-90" />
       <EthiopianCross className="pointer-events-none absolute -right-24 -bottom-24 size-[28rem] text-gold/[0.06]" strokeWidth={1.2} />
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.25fr_0.7fr_1fr_1.35fr] lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl gap-9 px-4 py-12 sm:gap-12 sm:px-6 sm:py-16 md:grid-cols-2 lg:grid-cols-[1.25fr_0.7fr_1fr_1.35fr] lg:px-8">
         <div>
           <div className="flex items-center gap-3">
-            <EthiopianCross className="size-12 text-gold" strokeWidth={2.6} />
+            <SacredCross name="wheel" sizes="60px" className="h-16 shrink-0" />
             <div>
               <p className="font-heading text-2xl font-semibold text-white">{name}</p>
               <p className="text-sm text-white/60">{tagline}</p>
@@ -46,10 +50,10 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
         </div>
         <div>
           <h3 className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">{t.footer.quickLinks}</h3>
-          <ul className="mt-5 space-y-2.5 text-sm">
+          <ul className="mt-4 grid grid-cols-2 gap-x-6 text-sm md:mt-5 md:block md:space-y-2.5">
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="text-white/70 transition hover:pl-1 hover:text-gold">
+                <Link href={l.href} className="inline-flex min-h-10 items-center text-white/70 transition hover:text-gold md:min-h-0">
                   {l.label}
                 </Link>
               </li>

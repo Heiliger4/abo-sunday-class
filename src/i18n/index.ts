@@ -51,3 +51,25 @@ export function toAddisInput(d: Date | null | undefined) {
 export function addisToday() {
   return new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 }
+
+/** "5:30 PM" as it is said in Amharic, where the day starts at six: "ከቀኑ 11፡30". */
+export function localTime(locale: Locale, time: string) {
+  const m = time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (locale !== "am" || !m) return time;
+  const h24 = (Number(m[1]) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0);
+  const part = h24 < 6 ? "ከሌሊቱ" : h24 < 12 ? "ከጠዋቱ" : h24 < 18 ? "ከቀኑ" : "ከምሽቱ";
+  return `${part} ${(h24 + 6) % 12 || 12}፡${m[2]}`;
+}
+
+/** Terms have one name in the database; "Term 1" is shown in Amharic on Amharic pages. */
+export const termLabel = (locale: Locale, name: string) => (locale === "am" ? name.replace(/^Term (\d+)$/i, "ወሰነ ትምህርት $1") : name);
+
+/** Short words that are stored once, in English. Known ones are shown in Amharic on Amharic pages; the rest stay as typed. */
+const WORDS: Record<string, string> = {
+  Excellent: "እጅግ በጣም ጥሩ", "Very good": "በጣም ጥሩ", Good: "ጥሩ", Satisfactory: "አጥጋቢ", "Needs improvement": "መሻሻል ይገባዋል",
+  prayer: "ጸሎት", families: "ቤተሰብ", timkat: "ጥምቀት", feasts: "በዓላት", geez: "ግእዝ", liturgy: "ሥርዓተ ቅዳሴ", learning: "ትምህርት",
+  "new students": "አዲስ ተማሪዎች", saints: "ቅዱሳን", abo: "አቦ", fasting: "ጾም", genna: "ገና",
+};
+export const word = (locale: Locale, w: string) => (locale === "am" ? (WORDS[w] ?? w) : w);
+const PLACES: [RegExp, string][] = [[/^Meeting room/i, "የስብሰባ ክፍል"], [/^Hymn hall/i, "የመዝሙር አዳራሽ"], [/^Abinet room/i, "የአብነት ክፍል"], [/^Room/i, "ክፍል"], [/^Hall/i, "አዳራሽ"]];
+export const placeLabel = (locale: Locale, p: string) => (locale === "am" ? PLACES.reduce((s, [re, am]) => s.replace(re, am), p) : p);

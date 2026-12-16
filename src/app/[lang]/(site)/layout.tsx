@@ -22,7 +22,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
         href="#main"
         className="sr-only z-[60] rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
-        Skip to content
+        {t.common.skip}
       </a>
       <Suspense fallback={<div className="fixed inset-x-0 top-0 z-50 h-16" />}>
       <Navbar
@@ -32,6 +32,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
         tagline={locale === "am" ? s.taglineAm || s.taglineEn : s.taglineEn}
         links={[
           { href: lp(locale, "/about"), label: t.nav.about },
+          { href: lp(locale, "/servants"), label: t.nav.servants },
+          { href: lp(locale, "/history"), label: t.nav.history },
+          { href: lp(locale, "/gallery"), label: t.nav.gallery },
           { href: lp(locale, "/blog"), label: t.nav.blog },
           { href: lp(locale, "/schedule"), label: t.nav.schedule },
     { href: lp(locale, "/calendar"), label: t.nav.calendar },

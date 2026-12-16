@@ -91,8 +91,8 @@ export function PostForm({
 
       <div className="min-w-0 space-y-5">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField label={`${labels.titleLabel} (EN)`} name="titleEn" defaultValue={values.titleEn} required maxLength={200} className="sm:col-span-2" />
-          <TextField label={`${labels.titleLabel} (አማ)`} name="titleAm" defaultValue={values.titleAm ?? ""} maxLength={200} lang="am" className="sm:col-span-2" />
+          <TextField label={`${labels.titleLabel} (${labels.english})`} name="titleEn" defaultValue={values.titleEn} required maxLength={200} className="sm:col-span-2" />
+          <TextField label={`${labels.titleLabel} (${labels.amharic})`} name="titleAm" defaultValue={values.titleAm ?? ""} maxLength={200} lang="am" className="sm:col-span-2" />
         </div>
 
         <div>
@@ -123,8 +123,8 @@ export function PostForm({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextAreaField label={`${labels.excerpt} (EN)`} name="excerptEn" defaultValue={values.excerptEn ?? ""} rows={3} maxLength={400} hint={labels.excerptHint} />
-          <TextAreaField label={`${labels.excerpt} (አማ)`} name="excerptAm" defaultValue={values.excerptAm ?? ""} rows={3} maxLength={400} lang="am" />
+          <TextAreaField label={`${labels.excerpt} (${labels.english})`} name="excerptEn" defaultValue={values.excerptEn ?? ""} rows={3} maxLength={400} hint={labels.excerptHint} />
+          <TextAreaField label={`${labels.excerpt} (${labels.amharic})`} name="excerptAm" defaultValue={values.excerptAm ?? ""} rows={3} maxLength={400} lang="am" />
         </div>
       </div>
 

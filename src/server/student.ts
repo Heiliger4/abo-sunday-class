@@ -103,7 +103,7 @@ export const submitQuizAction = defineAction(
       .where(eq(schema.quizAttempt.id, attempt.id));
     if (q.assessmentId && maxScore > 0) {
       const [as] = await db.select().from(schema.assessment).where(eq(schema.assessment.id, q.assessmentId));
-      if (as) await upsertMark(user.id, as.id, user.id, Math.round((score / maxScore) * Number(as.maxMarks) * 100) / 100, "quiz");
+      if (as) await upsertMark(user, as.id, user.id, Math.round((score / maxScore) * Number(as.maxMarks) * 100) / 100, "quiz", "Quiz submitted by the student");
     }
     return { data: { score, maxScore } };
   },

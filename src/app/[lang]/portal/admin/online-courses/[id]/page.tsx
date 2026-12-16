@@ -26,10 +26,10 @@ export default async function OnlineCourseEditor({ params }: PageProps<"/[lang]/
       {l ? <input type="hidden" name="id" value={l.id} /> : null}
       <TextField label={t.online.videoUrl} name="videoUrl" defaultValue={l?.videoUrl} required placeholder="https://www.youtube.com/watch?v=…" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField label={`${t.common.title} (EN)`} name="titleEn" defaultValue={l?.titleEn} required />
-        <TextField label={`${t.common.title} (አማ)`} name="titleAm" defaultValue={l?.titleAm ?? ""} />
-        <TextAreaField label={`${t.online.summary} (EN)`} name="summaryEn" defaultValue={l?.summaryEn ?? ""} rows={3} />
-        <TextAreaField label={`${t.online.summary} (አማ)`} name="summaryAm" defaultValue={l?.summaryAm ?? ""} rows={3} />
+        <TextField label={`${t.common.title} (${t.common.english})`} name="titleEn" defaultValue={l?.titleEn} required />
+        <TextField label={`${t.common.title} (${t.common.amharic})`} name="titleAm" defaultValue={l?.titleAm ?? ""} />
+        <TextAreaField label={`${t.online.summary} (${t.common.english})`} name="summaryEn" defaultValue={l?.summaryEn ?? ""} rows={3} />
+        <TextAreaField label={`${t.online.summary} (${t.common.amharic})`} name="summaryAm" defaultValue={l?.summaryAm ?? ""} rows={3} />
         <TextField label={t.online.duration} name="durationLabel" defaultValue={l?.durationLabel ?? ""} />
         <TextField label={t.academic.order} name="sortOrder" type="number" defaultValue={l?.sortOrder ?? lessons.length + 1} />
       </div>

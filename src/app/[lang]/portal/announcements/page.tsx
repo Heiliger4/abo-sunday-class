@@ -1,58 +1,63 @@
-import { and, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { CalendarDays, Megaphone, Pin, Plus, Trash2 } from "lucide-react";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/portal/fields";
 import { ConfirmAction, FormDialog } from "@/components/portal/forms";
 import { EmptyState, PageHeader, Pill } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
-import { formatDate, formatDateTime, pick } from "@/i18n";
+import { audienceOptions, forStaff, forStudent, isCurrent, studentNotices, untargeted } from "@/domain/audience";
+import { addisToday, formatDate, formatDateTime, pick } from "@/i18n";
 import { coursesForStudent, coursesForTeacher } from "@/lib/access";
 import { portalPage } from "@/lib/page";
+import { isStaff } from "@/lib/permissions";
 import { deleteAnnouncementAction, saveAnnouncementAction } from "@/server/common";
 
 export default async function AnnouncementsPortal() {
   const { t, locale, user } = await portalPage();
+  const c = t.pillars;
   const isMedia = user.role === "media";
-  const courses = user.role === "student" ? await coursesForStudent(user.id) : isMedia ? [] : await coursesForTeacher(user);
-  const courseIds = courses.map((c) => c.id);
-  const courseName = new Map(courses.map((c) => [c.id, `${pick(locale, c.subjectName, c.subjectNameAm)} · ${c.sectionName}`]));
+  const main = user.grants.main;
+  const staff = isStaff(user);
+  const a = schema.announcement;
+  const [options, courses] = await Promise.all([staff ? audienceOptions(user) : [], staff ? coursesForTeacher(user) : []]);
+  const courseName = new Map(courses.map((x) => [x.id, `${pick(locale, x.subjectName, x.subjectNameAm)} · ${x.sectionName}`]));
+  const targetName = new Map(options.map((o) => [o.value.split(":")[1], pick(locale, o.name, o.nameAm)]));
+  const audienceLabel = { public: t.teacher.audiencePublic, all: t.teacher.audienceAll, teachers: t.teacher.audienceTeachers, students: t.teacher.audienceStudents };
 
-  // Who sees what: everyone sees public + all; role-targeted; course posts only for that course's people.
-  const audiences: ("public" | "all" | "teachers" | "students")[] =
-    user.role === "admin"
-      ? ["public", "all", "teachers", "students"]
-      : user.role === "teacher"
-        ? ["public", "all", "teachers"]
-        : isMedia
-          ? ["public", "all"]
-          : ["public", "all", "students"];
-  const conds: SQL[] = [and(inArray(schema.announcement.audience, audiences), isNull(schema.announcement.courseId))!];
-  if (user.role === "admin") conds.push(eq(schema.announcement.audience, "students"));
-  if (courseIds.length) conds.push(inArray(schema.announcement.courseId, courseIds));
-  const rows = await db
-    .select({ a: schema.announcement, author: schema.user.name })
-    .from(schema.announcement)
-    .leftJoin(schema.user, eq(schema.user.id, schema.announcement.authorId))
-    .where(or(...conds))
-    .orderBy(desc(schema.announcement.pinned), desc(schema.announcement.createdAt))
-    .limit(100);
-
-  const audienceLabel = {
-    public: t.teacher.audiencePublic,
-    all: t.teacher.audienceAll,
-    teachers: t.teacher.audienceTeachers,
-    students: t.teacher.audienceStudents,
+  // Students see what is meant for them and current. Staff see their own areas, including what is scheduled or over.
+  let rows: Awaited<ReturnType<typeof studentNotices>>;
+  if (user.role === "student" && !staff) rows = await studentNotices(user.id, (await coursesForStudent(user.id)).map((x) => x.id));
+  else {
+    const general = main ? (["public", "all", "teachers", "students"] as const) : isMedia ? (["public", "all"] as const) : (["public", "all", "teachers"] as const);
+    const conds: (SQL | undefined)[] = [
+      and(untargeted(a), inArray(a.audience, [...general]), main || isMedia ? undefined : isCurrent),
+      main ? sql`true` : undefined,
+      eq(a.authorId, user.id),
+      staff ? await forStaff(a, user) : undefined,
+      courses.length ? inArray(a.courseId, courses.map((x) => x.id)) : undefined,
+    ];
+    if (user.role === "student") conds.push(and(isCurrent, or(await forStudent(a, user.id), and(untargeted(a), eq(a.audience, "students")))));
+    rows = await db.select({ a, author: schema.user.name, authorAm: schema.user.nameAm }).from(a).leftJoin(schema.user, eq(schema.user.id, a.authorId)).where(or(...conds)).orderBy(desc(a.pinned), desc(a.createdAt)).limit(100);
+  }
+  const targets = [
+    ...Object.entries(audienceLabel).filter(([v]) => main || (isMedia && (v === "public" || v === "all"))).map(([value, label]) => ({ value, label })),
+    ...options.map((o) => ({ value: o.value, label: `${pick(locale, o.name, o.nameAm)}${o.kind === "level" ? "" : ` (${c.kind[o.kind]})`}` })),
+    ...courses.map((x) => ({ value: `course:${x.id}`, label: `${courseName.get(x.id)} (${t.academic.course})` })),
+  ];
+  const canManage = (x: { authorId: string | null; courseId: string | null; audience: string }) =>
+    main || x.authorId === user.id || (isMedia && !x.courseId && (x.audience === "public" || x.audience === "all"));
+  const today = addisToday();
+  const labelOf = (x: (typeof rows)[number]["a"]) => {
+    const id = x.courseId ?? x.levelId ?? x.sectionId ?? x.hymnGroupId ?? x.abinetLevelId ?? x.departmentId;
+    return id ? (courseName.get(id) ?? targetName.get(id) ?? c.notice.target) : audienceLabel[x.audience];
   };
-  const canPost = user.role === "admin" || isMedia || (user.role === "teacher" && courses.length > 0);
-  const canManage = (a: { authorId: string | null; courseId: string | null; audience: string }) =>
-    user.role === "admin" || a.authorId === user.id || (isMedia && !a.courseId && (a.audience === "public" || a.audience === "all"));
 
   return (
     <>
       <PageHeader
         title={t.nav.announcements}
         actions={
-          canPost ? (
+          targets.length ? (
             <FormDialog
               wide
               title={t.teacher.newAnnouncement}
@@ -61,37 +66,23 @@ export default async function AnnouncementsPortal() {
               trigger={<Button><Plus className="size-4" />{t.teacher.newAnnouncement}</Button>}
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField label={`${t.common.title} (EN)`} name="titleEn" required />
-                <TextField label={`${t.common.title} (አማ)`} name="titleAm" />
-                <TextAreaField label={`${t.teacher.body} (EN)`} name="bodyEn" rows={4} />
-                <TextAreaField label={`${t.teacher.body} (አማ)`} name="bodyAm" rows={4} />
-                {user.role === "admin" || isMedia ? (
-                  <SelectField
-                    label={t.teacher.audience}
-                    name="audience"
-                    defaultValue="public"
-                    options={Object.entries(audienceLabel)
-                      .filter(([value]) => !isMedia || value === "public" || value === "all")
-                      .map(([value, label]) => ({ value, label }))}
-                  />
-                ) : null}
-                {isMedia ? null : <SelectField
-                  label={t.academic.course}
-                  name="courseId"
-                  required={user.role === "teacher"}
-                  placeholder={user.role === "admin" ? t.common.all : undefined}
-                  options={courses.map((c) => ({ value: c.id, label: courseName.get(c.id)! }))}
-                />}
+                <TextField label={`${t.common.title} (${t.common.english})`} name="titleEn" />
+                <TextField label={`${t.common.title} (${t.common.amharic})`} name="titleAm" />
+                <TextAreaField label={`${t.teacher.body} (${t.common.english})`} name="bodyEn" rows={4} />
+                <TextAreaField label={`${t.teacher.body} (${t.common.amharic})`} name="bodyAm" rows={4} />
+                <SelectField label={c.notice.target} name="target" options={targets} required className="sm:col-span-2" />
                 <TextField label={t.teacher.eventDate} name="eventDate" type="date" />
+                <TextField label={c.notice.publishOn} name="publishOn" type="date" />
+                <TextField label={c.notice.expiresOn} name="expiresOn" type="date" />
               </div>
-              {user.role === "admin" || isMedia ? <CheckboxField label={t.teacher.pinned} name="pinned" /> : null}
+              {main || isMedia ? <CheckboxField label={t.teacher.pinned} name="pinned" /> : null}
             </FormDialog>
           ) : null
         }
       />
       {rows.length === 0 ? <EmptyState title={t.home.noAnnouncements} icon={<Megaphone className="size-8" />} /> : null}
       <div className="space-y-4">
-        {rows.map(({ a, author }, i) => (
+        {rows.map(({ a, author, authorAm }, i) => (
           <article
             key={a.id}
             className="card-sacred rounded-2xl border border-border bg-card p-5 shadow-sm animate-in fade-in slide-in-from-bottom-2 fill-mode-both"
@@ -104,10 +95,11 @@ export default async function AnnouncementsPortal() {
                   {pick(locale, a.titleEn, a.titleAm)}
                 </h2>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {author ?? "-"} · {formatDateTime(locale, a.createdAt)}
+                  {author ? pick(locale, author, authorAm) : "-"} · {formatDateTime(locale, a.createdAt)}
                   <Pill tone={a.audience === "public" ? "gold" : "muted"}>
-                    {a.courseId ? courseName.get(a.courseId) ?? t.academic.course : audienceLabel[a.audience]}
+                    {labelOf(a)}
                   </Pill>
+                  {a.expiresOn && a.expiresOn < today ? <Pill>{c.notice.expired}</Pill> : a.publishOn && a.publishOn > today ? <Pill tone="primary">{c.notice.scheduled}: {formatDate(locale, a.publishOn)}</Pill> : null}
                 </p>
               </div>
               {canManage(a) ? (

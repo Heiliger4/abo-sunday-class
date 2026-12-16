@@ -6,7 +6,7 @@ import { admin, username } from "better-auth/plugins";
 import { db, schema } from "@/db";
 import { SITE_URL } from "@/lib/site-url";
 
-export const ROLES = ["admin", "teacher", "student", "media"] as const;
+export const ROLES = ["admin", "teacher", "student", "media", "staff"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const auth = betterAuth({
@@ -61,7 +61,8 @@ export const auth = betterAuth({
     cookiePrefix: "abo",
   },
   plugins: [
-    username({ minUsernameLength: 3, maxUsernameLength: 32 }),
+    // The default allows no dash, but student codes have one (ABO-00001).
+    username({ minUsernameLength: 3, maxUsernameLength: 32, usernameValidator: (v) => /^[a-zA-Z0-9._-]+$/.test(v) }),
     admin({ defaultRole: "student", adminRoles: ["admin"] }),
     nextCookies(), // must be last
   ],

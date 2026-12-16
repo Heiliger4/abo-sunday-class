@@ -1,24 +1,24 @@
 import Link from "next/link";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { Plus, Send, Trash2 } from "lucide-react";
+import { Plus, Scale, Send, Trash2 } from "lucide-react";
 import { SelectField, TextField } from "@/components/portal/fields";
 import { ActionForm, ConfirmAction, FormDialog, SubmitButton } from "@/components/portal/forms";
 import { EmptyState, Pill } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
-import { formatDateTime, pick } from "@/i18n";
+import { formatDateTime, pick, termLabel } from "@/i18n";
 import { rosterForSection, termsForYear, type CourseInfo } from "@/lib/access";
 import { computeResults } from "@/lib/grading";
-import { getSiteSettings } from "@/lib/site";
+import { inScope } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
-import { deleteAssessmentAction, publishGradesAction, saveAssessmentAction, saveMarksAction } from "@/server/teacher";
+import { deleteAssessmentAction, publishGradesAction, saveAssessmentAction, saveCourseWeightsAction, saveMarksAction } from "@/server/teacher";
 import type { Ctx } from "./types";
 
 export async function GradebookTab({ ctx: { t, locale, user, p }, course, termParam }: { ctx: Ctx; course: CourseInfo; termParam?: string }) {
   const terms = await termsForYear(course.academicYearId);
   if (!terms.length) return <EmptyState title={t.academic.newTerm} />;
   const term = terms.find((x) => x.id === termParam) ?? terms[0];
-  const [roster, categories, assessments, pub, settings] = await Promise.all([
+  const [roster, categories, assessments, pub, own] = await Promise.all([
     rosterForSection(course.sectionId),
     db.select().from(schema.assessmentCategory).orderBy(asc(schema.assessmentCategory.sortOrder)),
     db
@@ -32,7 +32,7 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
       .where(and(eq(schema.gradePublication.courseId, course.id), eq(schema.gradePublication.termId, term.id)))
       .orderBy(desc(schema.gradePublication.version))
       .limit(1),
-    getSiteSettings(),
+    db.select().from(schema.courseWeight).where(eq(schema.courseWeight.courseId, course.id)),
   ]);
   const catOrder = new Map(categories.map((c, i) => [c.id, i]));
   assessments.sort((a, b) => (catOrder.get(a.categoryId) ?? 0) - (catOrder.get(b.categoryId) ?? 0));
@@ -41,9 +41,12 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
     ? await db.select().from(schema.mark).where(inArray(schema.mark.assessmentId, assessments.map((a) => a.id)))
     : [];
   const markMap = new Map(marks.map((m) => [`${m.assessmentId}:${m.studentId}`, m.score === null ? "" : String(Number(m.score))]));
-  const { rows } = await computeResults(course.id, term.id, roster.map((r) => ({ id: r.id, name: r.name })));
+  const { rows, usedWeight, missing } = await computeResults(course.id, term.id, roster.map((r) => ({ id: r.id, name: r.name })));
   const result = new Map(rows.map((r) => [r.studentId, r]));
-  const canPublish = user.role === "admin" || settings.teachersCanPublish;
+  const canPublish = inScope(user.grants.course, course.levelId);
+  const W = t.pillars.weights;
+  const ownWeight = new Map(own.map((w) => [w.categoryId, w.weight]));
+  const weightOf = (c: (typeof categories)[number]) => Number(ownWeight.get(c.id) ?? c.weight);
   const latest = pub[0];
   const base = p(`/teacher/courses/${course.id}?tab=gradebook`);
 
@@ -58,7 +61,7 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
               scroll={false}
               className={cn("rounded-md px-3 py-1.5 text-sm", tm.id === term.id ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-muted")}
             >
-              {tm.name}
+              {termLabel(locale, tm.name)}
             </Link>
           ))}
         </div>
@@ -82,7 +85,7 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
               label={t.grading.category}
               name="categoryId"
               required
-              options={categories.map((c) => ({ value: c.id, label: `${pick(locale, c.name, c.nameAm)} (${Number(c.weight)}%)` }))}
+              options={categories.map((c) => ({ value: c.id, label: `${pick(locale, c.name, c.nameAm)} (${weightOf(c)}%)` }))}
             />
             <TextField label={t.common.name} name="name" required placeholder="Quiz 1" />
             <div className="grid grid-cols-2 gap-3">
@@ -90,12 +93,18 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
               <TextField label={t.common.date} name="heldOn" type="date" />
             </div>
           </FormDialog>
-          {canPublish && assessments.length ? (
+          <FormDialog title={W.title} description={W.hint} action={saveCourseWeightsAction} submitLabel={t.common.save} trigger={<Button variant="outline"><Scale className="size-4" />{t.grading.weight}</Button>}>
+            <input type="hidden" name="courseId" value={course.id} />
+            {categories.map((c) => (
+              <TextField key={c.id} label={pick(locale, c.name, c.nameAm)} name={`w:${c.id}`} type="number" min={0} max={100} step="0.5" required defaultValue={weightOf(c)} />
+            ))}
+          </FormDialog>
+          {canPublish && assessments.length && usedWeight === 100 ? (
             <ConfirmAction
               action={publishGradesAction}
               fields={{ courseId: course.id, termId: term.id }}
               title={latest ? t.teacher.republish : t.teacher.publishGrades}
-              description={t.teacher.publishConfirm}
+              description={`${missing ? `${W.missing.replace("{n}", String(missing))} ` : ""}${t.teacher.publishConfirm}`}
               confirmLabel={t.teacher.publish}
               cancelLabel={t.common.cancel}
               destructive={false}
@@ -104,6 +113,13 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
           ) : null}
         </div>
       </div>
+
+      {assessments.length ? (
+        <p role={usedWeight === 100 ? undefined : "alert"} className={cn("rounded-lg border p-3 text-sm", usedWeight === 100 ? "border-border bg-card" : "border-gold bg-gold/10")}>
+          <strong>{W.inUse.replace("{n}", String(usedWeight))}</strong> {usedWeight === 100 ? (missing ? W.missing.replace("{n}", String(missing)) : W.formula) : W.blocked}
+          {canPublish ? null : ` ${W.adminPublishes}`}
+        </p>
+      ) : null}
 
       {roster.length === 0 ? (
         <EmptyState title={t.common.noResults} />
@@ -165,7 +181,10 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
                           />
                         </td>
                       ))}
-                      <td className="bg-primary/5 px-3 text-right font-semibold tabular-nums">{r?.percent ?? 0}</td>
+                      <td className="bg-primary/5 px-3 text-right font-semibold tabular-nums" title={r?.breakdown.map((b) => `${b.category}: ${b.points} / ${b.weight}`).join("\n")}>
+                        {r?.percent ?? 0}
+                        {r?.missing ? <span className="block text-[11px] font-normal text-muted-foreground">{W.missingShort.replace("{n}", String(r.missing))}</span> : null}
+                      </td>
                       <td className="bg-primary/5 px-3 text-center">
                         <Pill tone={r?.passed ? "green" : "red"}>{r?.letter ?? "-"}</Pill>
                       </td>
@@ -175,6 +194,7 @@ export async function GradebookTab({ ctx: { t, locale, user, p }, course, termPa
               </tbody>
             </table>
           </div>
+          {latest ? <TextField label={W.reason} name="reason" hint={W.reasonHint} maxLength={500} /> : null}
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">{t.teacher.computed}: {t.grading.snapshotNote}</p>
             <SubmitButton pendingLabel={t.common.saving}>{t.teacher.saveMarks}</SubmitButton>

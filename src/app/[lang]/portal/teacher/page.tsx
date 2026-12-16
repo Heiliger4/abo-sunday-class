@@ -1,25 +1,33 @@
 import Link from "next/link";
 import { and, asc, count, gte, inArray, isNull } from "drizzle-orm";
 import { eq } from "drizzle-orm";
-import { ClipboardCheck, Clock, Library, Users } from "lucide-react";
+import { CalendarCheck, ClipboardCheck, Clock, Library, Users } from "lucide-react";
 import { ColumnChart, TrendChart } from "@/components/portal/charts";
 import { CourseCard } from "@/components/portal/course-card";
 import { EmptyState, PageHeader, Panel, Pill, StatCard } from "@/components/portal/ui";
 import { db, schema } from "@/db";
-import { formatDateTime, pick } from "@/i18n";
+import { addisToday, formatDateTime, pick } from "@/i18n";
+import { AgendaList } from "@/components/portal/agenda-list";
+import { Button } from "@/components/ui/button";
+import { agenda } from "@/domain/schedule";
+import { taughtUnits } from "@/domain/targets";
 import { coursesForTeacher } from "@/lib/access";
 import { attendanceTrend, publishedPercents, scoreBins } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
+import { isCourseAdmin, isTeacher } from "@/lib/permissions";
 import { displayName } from "@/lib/session";
 
 export default async function TeacherDashboard() {
-  const { t, locale, user, p } = await portalPage(["teacher", "admin"]);
-  const courses = user.role === "teacher" ? await coursesForTeacher(user) : [];
+  const { t, locale, user, p } = await portalPage((u) => isTeacher(u) || isCourseAdmin(u));
+  const [allCourses, units] = await Promise.all([coursesForTeacher(user), taughtUnits(user)]);
+  const courses = allCourses.filter((c) => c.teacherId === user.id);
+  const today = addisToday();
+  const sessions = await agenda(units, today, today);
   const ids = courses.map((c) => c.id);
   const sectionIds = [...new Set(courses.map((c) => c.sectionId))];
   const [students, pending, upcoming, trend, percents] = await Promise.all([
     sectionIds.length
-      ? db.select({ n: count() }).from(schema.enrollment).where(inArray(schema.enrollment.sectionId, sectionIds))
+      ? db.select({ n: count() }).from(schema.enrollment).where(and(inArray(schema.enrollment.sectionId, sectionIds), eq(schema.enrollment.status, "active")))
       : [{ n: 0 }],
     ids.length
       ? db
@@ -51,6 +59,20 @@ export default async function TeacherDashboard() {
         <StatCard index={1} label={t.portal.stats.students} value={students[0]?.n ?? 0} icon={<Users className="size-5" />} tone="gold" />
         <StatCard index={2} label={t.portal.stats.pendingSubmissions} value={pendingTotal} icon={<ClipboardCheck className="size-5" />} tone="green" />
       </div>
+      <Panel className="mt-6" title={t.pillars.staff.todays} actions={<Button asChild><Link href={p("/attendance")}><CalendarCheck className="size-4" /> {t.pillars.attendance.take}</Link></Button>}>
+        {sessions.length ? <AgendaList items={sessions} locale={locale} t={t} /> : <p className="text-sm text-muted-foreground">{t.pillars.attendance.nothingToday}</p>}
+        {units.length ? (
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {units.map((u) => (
+              <li key={u.id}>
+                <Link href={p(`/units/${u.kind}/${u.id}`)} className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-sm font-medium hover:border-gold">
+                  {pick(locale, u.name, u.nameAm)} <span className="text-xs text-muted-foreground">{t.pillars.pillar[u.pillar]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Panel>
       <h2 className="mt-10 mb-4 font-heading text-2xl font-semibold">{t.portal.sidebar.myClasses}</h2>
       {courses.length === 0 ? (
         <EmptyState title={t.portal.empty.courses} />

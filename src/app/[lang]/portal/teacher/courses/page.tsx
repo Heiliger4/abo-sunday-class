@@ -1,19 +1,21 @@
-import { count, inArray } from "drizzle-orm";
+import { pick } from "@/i18n";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { CourseCard } from "@/components/portal/course-card";
 import { EmptyState, PageHeader, Pill } from "@/components/portal/ui";
 import { db, schema } from "@/db";
 import { coursesForTeacher } from "@/lib/access";
 import { portalPage } from "@/lib/page";
+import { isCourseAdmin, isTeacher } from "@/lib/permissions";
 
 export default async function TeacherCourses() {
-  const { t, locale, user, p } = await portalPage(["teacher", "admin"]);
+  const { t, locale, user, p } = await portalPage((u) => isTeacher(u) || isCourseAdmin(u));
   const courses = await coursesForTeacher(user);
   const sectionIds = [...new Set(courses.map((c) => c.sectionId))];
   const counts = sectionIds.length
     ? await db
         .select({ s: schema.enrollment.sectionId, n: count() })
         .from(schema.enrollment)
-        .where(inArray(schema.enrollment.sectionId, sectionIds))
+        .where(and(inArray(schema.enrollment.sectionId, sectionIds), eq(schema.enrollment.status, "active")))
         .groupBy(schema.enrollment.sectionId)
     : [];
   const by = new Map(counts.map((c) => [c.s, c.n]));
@@ -34,7 +36,7 @@ export default async function TeacherCourses() {
                 <Pill tone="primary">
                   {by.get(c.sectionId) ?? 0} {t.portal.stats.students}
                 </Pill>
-                {user.role === "admin" && c.teacherName ? <Pill>{c.teacherName}</Pill> : null}
+                {c.teacherName && c.teacherId !== user.id ? <Pill>{pick(locale, c.teacherName, c.teacherNameAm)}</Pill> : null}
               </>
             }
           />

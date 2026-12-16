@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
 import { formatDateTime } from "@/i18n";
 import { rosterForSection } from "@/lib/access";
+import { assessmentState } from "@/lib/marks";
 import { portalPage, requireTeachingCourse } from "@/lib/page";
+import { isCourseAdmin, isTeacher } from "@/lib/permissions";
 import { deleteAssignmentAction, gradeSubmissionAction, saveAssignmentAction } from "@/server/teacher";
 import { AssignmentFields } from "../../_tabs/assignment-fields";
 
 export default async function AssignmentDetail({ params }: PageProps<"/[lang]/portal/teacher/courses/[id]/assignments/[aid]">) {
-  const { t, locale, user, p } = await portalPage(["teacher", "admin"]);
+  const { t, locale, user, p } = await portalPage((u) => isTeacher(u) || isCourseAdmin(u));
   const { id, aid } = await params;
   const course = await requireTeachingCourse(user, id);
   if (!/^[0-9a-f-]{36}$/i.test(aid)) notFound();
@@ -26,6 +28,7 @@ export default async function AssignmentDetail({ params }: PageProps<"/[lang]/po
     db.select().from(schema.submission).where(eq(schema.submission.assignmentId, aid)),
     db.select({ id: schema.assessment.id, name: schema.assessment.name }).from(schema.assessment).where(eq(schema.assessment.courseId, id)),
   ]);
+  const published = a.assessmentId ? (await assessmentState(a.assessmentId)).published : false;
   const sub = new Map(subs.map((s) => [s.studentId, s]));
   const back = p(`/teacher/courses/${id}?tab=assignments`);
   return (
@@ -106,6 +109,9 @@ export default async function AssignmentDetail({ params }: PageProps<"/[lang]/po
                     rows={1}
                     className="min-h-9 flex-1 rounded-md border border-input bg-transparent px-3 py-2 text-sm"
                   />
+                  {published ? (
+                    <input name="reason" placeholder={t.pillars.weights.reason} aria-label={t.pillars.weights.reason} className="h-9 w-full rounded-md border border-gold/60 bg-transparent px-3 text-sm" />
+                  ) : null}
                   <SubmitButton size="sm" variant="secondary">
                     {t.teacher.grade}
                   </SubmitButton>

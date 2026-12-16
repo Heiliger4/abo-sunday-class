@@ -61,7 +61,7 @@ export function SelectMenu({
   useEffect(() => {
     const form = input.current?.form;
     if (!form) return;
-    const onReset = () => setInner(initial);
+    const onReset = (e: Event) => !e.defaultPrevented && setInner(initial);
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
   }, [initial]);

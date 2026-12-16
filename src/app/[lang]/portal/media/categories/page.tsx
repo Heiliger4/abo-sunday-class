@@ -13,8 +13,8 @@ function CategoryFields({ t, c }: { t: Dictionary; c?: typeof schema.blogCategor
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
-      <TextField label={`${t.common.name} (EN)`} name="nameEn" defaultValue={c?.nameEn} required maxLength={80} />
-      <TextField label={`${t.common.name} (አማ)`} name="nameAm" defaultValue={c?.nameAm ?? ""} maxLength={80} />
+      <TextField label={`${t.common.name} (${t.common.english})`} name="nameEn" defaultValue={c?.nameEn} required maxLength={80} />
+      <TextField label={`${t.common.name} (${t.common.amharic})`} name="nameAm" defaultValue={c?.nameAm ?? ""} maxLength={80} />
       <TextField label={t.blog.slug} name="slug" defaultValue={c?.slug ?? ""} hint={t.blog.slugHint} />
       <TextField label={t.blog.sortOrder} name="sortOrder" type="number" min={0} max={1000} defaultValue={c?.sortOrder ?? 0} />
     </div>

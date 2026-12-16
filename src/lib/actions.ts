@@ -2,9 +2,11 @@ import "server-only";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { Dictionary } from "@/i18n";
-import type { Role } from "./auth";
 import { getActionDict } from "./i18n-server";
-import { ActionError, requireActionUser, type CurrentUser } from "./session";
+import { ActionError, UserError } from "./errors";
+import { requireActionUser, type CurrentUser, type Gate } from "./session";
+
+export { UserError };
 
 export type ActionState = {
   ok: boolean;
@@ -14,8 +16,17 @@ export type ActionState = {
   ts?: number;
 };
 
-/** Thrown inside a handler to send a user-facing error back to the form. */
-export class UserError extends Error {}
+/** Domain rules throw keys of the dictionary; anything else is shown as it is. */
+export function errorText(t: Dictionary, e: UserError) {
+  const text = (t.errors as Record<string, string>)[e.message] ?? e.message;
+  return Object.entries(e.vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
+}
+
+function pgCode(e: unknown): string | undefined {
+  if (typeof e !== "object" || !e) return undefined;
+  if ("code" in e && typeof e.code === "string") return e.code;
+  return "cause" in e ? pgCode(e.cause) : undefined;
+}
 
 function formDataToObject(fd: FormData) {
   const out: Record<string, unknown> = {};
@@ -34,7 +45,7 @@ function formDataToObject(fd: FormData) {
  * Every mutation in the portal goes through this, so authorization is never skipped.
  */
 export function defineAction<S extends z.ZodType>(
-  opts: { roles?: Role[]; schema: S; refresh?: boolean },
+  opts: { roles?: Gate; schema: S; refresh?: boolean },
   handler: (input: z.infer<S>, ctx: { user: CurrentUser; t: Dictionary }) => Promise<Partial<ActionState> | void>,
 ) {
   return async function action(_prev: ActionState | null, formData: FormData): Promise<ActionState> {
@@ -55,9 +66,9 @@ export function defineAction<S extends z.ZodType>(
       return { ok: true, message: t.common.saved, ...(result ?? {}), ts: Date.now() };
     } catch (e) {
       if (e instanceof ActionError) return { ok: false, message: t.common.forbidden, ts: Date.now() };
-      if (e instanceof UserError) return { ok: false, message: e.message, ts: Date.now() };
-      // Unique-violation from Postgres
-      if (typeof e === "object" && e && "code" in e && (e as { code?: string }).code === "23505") {
+      if (e instanceof UserError) return { ok: false, message: errorText(t, e), ts: Date.now() };
+      // Unique violation from Postgres (the driver error, or wrapped by Drizzle)
+      if (pgCode(e) === "23505") {
         return { ok: false, message: t.common.duplicate, ts: Date.now() };
       }
       // Let Next.js redirects / notFound propagate

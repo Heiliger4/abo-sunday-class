@@ -1,5 +1,6 @@
 import { SelectMenu } from "@/components/ui/select-menu";
 import Form from "next/form";
+import Link from "next/link";
 import { and, asc, count, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { KeyRound, Pencil, Plus, Power, Search } from "lucide-react";
 import { SelectField, TextField } from "@/components/portal/fields";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db, schema } from "@/db";
-import { formatDate, pick } from "@/i18n";
+import { formatDate } from "@/i18n";
 import { portalPage } from "@/lib/page";
 import {
   createUserAction,
@@ -25,7 +26,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
   const { t, locale, user: me, p } = await portalPage(["admin"]);
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const role = typeof sp.role === "string" && ["admin", "teacher", "student", "media"].includes(sp.role) ? sp.role : "";
+  const role = typeof sp.role === "string" && ["admin", "teacher", "student", "media", "staff"].includes(sp.role) ? sp.role : "";
   const status = sp.status === "inactive" ? "inactive" : sp.status === "active" ? "active" : "";
   const sort = sp.sort === "new" ? "new" : "name";
   const page = Math.max(1, Number.parseInt(String(sp.page ?? "1"), 10) || 1);
@@ -39,7 +40,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
   if (status) conds.push(eq(schema.user.banned, status === "inactive"));
   const where = conds.length ? and(...conds) : undefined;
 
-  const [rows, [{ n: total }], sections] = await Promise.all([
+  const [rows, [{ n: total }]] = await Promise.all([
     db
       .select()
       .from(schema.user)
@@ -48,16 +49,9 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
     db.select({ n: count() }).from(schema.user).where(where),
-    db
-      .select({ id: schema.section.id, name: schema.section.name, level: schema.level.name, levelAm: schema.level.nameAm })
-      .from(schema.section)
-      .innerJoin(schema.level, eq(schema.level.id, schema.section.levelId))
-      .innerJoin(schema.academicYear, eq(schema.academicYear.id, schema.section.academicYearId))
-      .where(eq(schema.academicYear.isCurrent, true))
-      .orderBy(asc(schema.level.sortOrder), asc(schema.section.name)),
   ]);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const roleOptions = (["student", "teacher", "media", "admin"] as const).map((r) => ({ value: r, label: t.roles[r] }));
+  const roleOptions = (["student", "teacher", "staff", "media", "admin"] as const).map((r) => ({ value: r, label: t.roles[r] }));
   const qs = (over: Record<string, string | number>) => {
     const u = new URLSearchParams({ ...(q && { q }), ...(role && { role }), ...(status && { status }), ...(sort !== "name" && { sort }) });
     for (const [k, v] of Object.entries(over)) u.set(k, String(v));
@@ -93,17 +87,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
                 autoComplete="off"
                 hint="a-z 0-9 . _ -"
               />
-              <SelectField label={t.users.role} name="role" options={roleOptions} defaultValue="student" />
+              <SelectField label={t.users.role} name="role" options={roleOptions.filter((r) => r.value !== "student")} defaultValue="teacher" hint={t.errors.useRegister} />
               <TextField label={t.users.phone} name="phone" type="tel" />
               <TextField label={t.users.email} name="email" type="email" />
             </div>
             <PasswordField name="password" label={t.users.initialPassword} generateLabel={t.users.generate} labels={{ show: t.signIn.show, hide: t.signIn.hide }} />
-            <SelectField
-              label={`${t.users.assignSection} (${t.roles.student})`}
-              name="sectionId"
-              placeholder={t.common.none}
-              options={sections.map((s) => ({ value: s.id, label: `${pick(locale, s.level, s.levelAm)} · ${s.name}` }))}
-            />
           </FormDialog>
         }
       />
@@ -140,7 +128,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/[lang]/por
               {rows.map((u) => (
                 <TableRow key={u.id} className="transition-colors">
                   <TableCell>
-                    <div className="font-medium">{u.name}</div>
+                    <div className="font-medium">{u.role === "student" ? <Link href={p(`/students/${u.id}`)} className="hover:text-primary">{u.name}</Link> : u.name}</div>
                     {u.nameAm ? <div className="text-xs text-muted-foreground">{u.nameAm}</div> : null}
                   </TableCell>
                   <TableCell className="font-mono text-sm">{u.username}</TableCell>

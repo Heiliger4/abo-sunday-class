@@ -23,10 +23,10 @@ export default async function SiteContentPage() {
     <>
       {pr ? <input type="hidden" name="id" value={pr.id} /> : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <TextField label={`${t.common.title} (EN)`} name="titleEn" defaultValue={pr?.titleEn} required />
-        <TextField label={`${t.common.title} (አማ)`} name="titleAm" defaultValue={pr?.titleAm ?? ""} />
-        <TextAreaField label={`${t.common.description} (EN)`} name="descriptionEn" defaultValue={pr?.descriptionEn} rows={3} />
-        <TextAreaField label={`${t.common.description} (አማ)`} name="descriptionAm" defaultValue={pr?.descriptionAm ?? ""} rows={3} />
+        <TextField label={`${t.common.title} (${t.common.english})`} name="titleEn" defaultValue={pr?.titleEn} required />
+        <TextField label={`${t.common.title} (${t.common.amharic})`} name="titleAm" defaultValue={pr?.titleAm ?? ""} />
+        <TextAreaField label={`${t.common.description} (${t.common.english})`} name="descriptionEn" defaultValue={pr?.descriptionEn} rows={3} />
+        <TextAreaField label={`${t.common.description} (${t.common.amharic})`} name="descriptionAm" defaultValue={pr?.descriptionAm ?? ""} rows={3} />
         <SelectField label={t.site.icon} name="icon" options={iconOpts} defaultValue={pr?.icon ?? "book"} />
         <TextField label={t.academic.order} name="sortOrder" type="number" defaultValue={pr?.sortOrder ?? programs.length + 1} />
       </div>

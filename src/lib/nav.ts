@@ -1,91 +1,95 @@
 import { lp, type Dictionary, type Locale } from "@/i18n";
-import type { Role } from "./auth";
+import type { Actor } from "./permissions";
 
 export type NavItem = { href: string; label: string; icon: string; exact?: boolean };
 export type NavGroup = { label?: string; items: NavItem[] };
 
-/** Navigation is role-aware: each role only ever sees links it is allowed to use. */
-export function navFor(role: Role, locale: Locale, t: Dictionary): NavGroup[] {
+const some = (scope: "all" | string[]) => scope === "all" || scope.length > 0;
+
+/**
+ * Navigation follows the main role and the assigned areas: everyone only ever
+ * sees links they may use. (The pages check again; this is only the menu.)
+ */
+export function navFor(user: Actor, locale: Locale, t: Dictionary): NavGroup[] {
   const s = t.portal.sidebar;
+  const n = t.pillars.nav;
+  const g = user.grants;
   const p = (path: string) => lp(locale, `/portal${path}`);
-  const common: NavItem[] = [
-    { href: p("/announcements"), label: s.announcements, icon: "megaphone" },
-    { href: p("/profile"), label: s.profile, icon: "user" },
-  ];
-  if (role === "admin") {
-    return [
-      { items: [{ href: p("/admin"), label: s.dashboard, icon: "dashboard", exact: true }] },
-      {
-        label: s.academic,
-        items: [
-          { href: p("/admin/users"), label: s.users, icon: "users" },
-          { href: p("/admin/academic"), label: s.academic, icon: "layers" },
-          { href: p("/admin/subjects"), label: s.subjects, icon: "book" },
-          { href: p("/admin/courses"), label: s.courses, icon: "library" },
-          { href: p("/admin/enrollments"), label: s.enrollments, icon: "enroll" },
-          { href: p("/admin/grading"), label: s.grading, icon: "scale" },
-        ],
-      },
-      {
-        label: s.siteContent,
-        items: [
-          { href: p("/admin/online-courses"), label: s.onlineCourses, icon: "video" },
-          { href: p("/media/posts"), label: s.blog, icon: "pen" },
-          { href: p("/media/programs"), label: s.programs, icon: "program" },
-          { href: p("/admin/site"), label: s.siteContent, icon: "globe" },
-          ...common.slice(0, 1),
-        ],
-      },
-      {
-        label: s.reports,
-        items: [
-          { href: p("/admin/reports"), label: s.reports, icon: "chart" },
-          { href: p("/admin/audit"), label: s.audit, icon: "shield" },
-          common[1],
-        ],
-      },
-    ];
-  }
-  if (role === "media") {
-    return [
-      { items: [{ href: p("/media"), label: s.dashboard, icon: "dashboard", exact: true }] },
-      {
-        label: s.media,
-        items: [
-          { href: p("/media/posts"), label: s.blog, icon: "pen" },
-          { href: p("/media/categories"), label: s.categories, icon: "tags" },
-          { href: p("/media/programs"), label: s.programs, icon: "program" },
-          common[0],
-        ],
-      },
-      { items: [common[1]] },
-    ];
-  }
-  if (role === "teacher") {
-    return [
-      {
-        items: [
-          { href: p("/teacher"), label: s.dashboard, icon: "dashboard", exact: true },
-          { href: p("/teacher/courses"), label: s.myClasses, icon: "library" },
-          { href: p("/teacher/students"), label: s.students, icon: "users" },
-          { href: p("/teacher/attendance"), label: s.attendance, icon: "attendance" },
-          ...common,
-        ],
-      },
-    ];
-  }
-  return [
-    {
+  const it = (path: string, label: string, icon: string, exact?: boolean): NavItem => ({ href: p(path), label, icon, exact });
+  const anyPillar = some(g.course) || some(g.hymn) || some(g.abinet) || some(g.department);
+  const works = anyPillar || g.teaches;
+  const groups: NavGroup[] = [];
+
+  if (user.role === "student") {
+    groups.push({
       items: [
-        { href: p("/student"), label: s.dashboard, icon: "dashboard", exact: true },
-        { href: p("/student/courses"), label: s.myCourses, icon: "library" },
-        { href: p("/student/assignments"), label: s.assignments, icon: "assignment" },
-        { href: p("/student/quizzes"), label: s.exams, icon: "quiz" },
-        { href: p("/student/grades"), label: s.myGrades, icon: "award" },
-        { href: p("/student/attendance"), label: s.attendance, icon: "attendance" },
+        it("/student", s.dashboard, "dashboard", true),
+        it("/student/schedule", n.mySchedule, "calendar"),
+        it("/student/courses", s.myCourses, "library"),
+        it("/student/assignments", s.assignments, "assignment"),
+        it("/student/quizzes", s.exams, "quiz"),
+        it("/student/grades", s.myGrades, "award"),
+        it("/student/attendance", s.attendance, "attendance"),
         { href: lp(locale, "/courses"), label: t.nav.courses, icon: "video" },
-        ...common,
       ],
-    },
+    });
+  } else {
+    const home = { admin: "/admin", teacher: "/teacher", media: "/media", staff: "/staff" }[user.role];
+    groups.push({ items: [it(home, s.dashboard, "dashboard", true)] });
+  }
+
+  if (works) {
+    groups.push({
+      label: n.people,
+      items: [
+        ...(user.role !== "staff" && !g.main ? [it("/staff", n.myAreas, "layers")] : []),
+        it("/students", n.students, "users"),
+        it("/attendance", n.attendance, "attendance"),
+        ...(g.teaches ? [it("/teacher/courses", s.myClasses, "library")] : []),
+        ...(anyPillar ? [it("/awards", n.awards, "award")] : []),
+        ...(g.main ? [it("/roles", n.roles, "shield"), it("/admin/users", s.users, "user")] : []),
+      ],
+    });
+  }
+  if (some(g.course)) {
+    const full = g.course === "all";
+    groups.push({
+      label: t.pillars.pillar.course,
+      items: [
+        it("/admin/academic", s.academic, "layers"),
+        it("/admin/enrollments", s.enrollments, "enroll"),
+        it("/admin/courses", s.courses, "library"),
+        ...(full ? [it("/admin/subjects", s.subjects, "book"), it("/admin/grading", s.grading, "scale")] : []),
+        it("/promotion", n.promotion, "promotion"),
+      ],
+    });
+  }
+  const others = [
+    ...(some(g.hymn) ? [it("/pillar/hymn", n.hymn, "music")] : []),
+    ...(some(g.abinet) ? [it("/pillar/abinet", n.abinet, "abinet")] : []),
+    ...(some(g.department) ? [it("/pillar/department", n.department, "service")] : []),
   ];
+  if (others.length) groups.push({ label: n.pillars, items: others });
+
+  const content = [
+    ...(g.content || some(g.department) ? [it("/content", n.content, "heart")] : []),
+    ...(g.main ? [it("/admin/online-courses", s.onlineCourses, "video")] : []),
+    ...(g.main || user.role === "media" ? [it("/media/posts", s.blog, "pen"), it("/media/programs", s.programs, "program")] : []),
+    ...(user.role === "media" ? [it("/media/categories", s.categories, "tags")] : []),
+    ...(g.main ? [it("/admin/site", s.siteContent, "globe")] : []),
+  ];
+  if (content.length) groups.push({ label: s.siteContent, items: content });
+
+  groups.push({
+    ...(works ? { label: s.reports } : {}),
+    items: [
+      ...(works ? [it("/reports", n.reports, "chart")] : []),
+      ...(some(g.course) ? [it("/admin/reports", s.reports, "chart")] : []),
+      ...(g.main ? [it("/admin/audit", s.audit, "shield")] : []),
+      it("/announcements", s.announcements, "megaphone"),
+      ...(works || user.role === "student" ? [it("/library", n.library, "library")] : []),
+      it("/profile", s.profile, "user"),
+    ],
+  });
+  return groups;
 }

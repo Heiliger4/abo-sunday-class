@@ -1,16 +1,20 @@
 /**
  * Seeds the minimum needed to start: an administrator account, grading defaults,
- * a current academic year with terms, levels, subjects, landing-page programs,
+ * a current academic year with terms, grades 1 to 12, subjects, hymn groups, Abinet
+ * levels and departments (suggested names), landing-page programs,
  * a welcome announcement and a sample online course.
  *
  *   pnpm db:seed                         # creates admin with a random password (printed once)
  *   ADMIN_PASSWORD=... pnpm db:seed      # or choose it
+ *
+ * Safe to run again, also on a database with data: it only adds what is missing.
  */
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import { count, eq } from "drizzle-orm";
 import { auth } from "../src/lib/auth";
 import { db, schema } from "../src/db";
+import { ABINET_LEVELS, DEPARTMENTS, HYMN_GROUPS } from "./sample-content";
 
 async function main() {
   // ── Administrator ──
@@ -69,12 +73,6 @@ async function main() {
       { academicYearId: year.id, name: "Term 1", startDate: "2026-09-11", endDate: "2027-01-31", sortOrder: 1 },
       { academicYearId: year.id, name: "Term 2", startDate: "2027-02-01", endDate: "2027-07-07", sortOrder: 2 },
     ]);
-    await db.insert(schema.level).values([
-      { name: "Children (Ages 4–8)", nameAm: "ሕፃናት (ከ፬–፰ ዓመት)", sortOrder: 1 },
-      { name: "Middle (Ages 9–13)", nameAm: "መካከለኛ (ከ፱–፲፫ ዓመት)", sortOrder: 2 },
-      { name: "Youth (Ages 14–18)", nameAm: "ወጣቶች (ከ፲፬–፲፰ ዓመት)", sortOrder: 3 },
-      { name: "Adults", nameAm: "ጎልማሶች", sortOrder: 4 },
-    ]);
     await db.insert(schema.subject).values([
       { code: "SCR", name: "Holy Scripture", nameAm: "መጽሐፍ ቅዱስ" },
       { code: "DOC", name: "Doctrine of Faith", nameAm: "ትምህርተ ሃይማኖት" },
@@ -83,8 +81,35 @@ async function main() {
       { code: "ZEM", name: "Hymns & Zema", nameAm: "መዝሙርና ዜማ" },
       { code: "SAI", name: "Lives of the Saints", nameAm: "ገድላትና ድርሳናት" },
     ]);
-    console.log("Academic year, terms, levels and subjects created.");
+    console.log("Academic year, terms and subjects created.");
   }
+
+  // ── Grades 1 to 12 (adds only the missing ones; older levels are left alone) ──
+  const grades = await db
+    .insert(schema.level)
+    .values(Array.from({ length: 12 }, (_, i) => ({ name: `Grade ${i + 1}`, nameAm: `${i + 1}ኛ ክፍል`, gradeNumber: i + 1, sortOrder: i + 11 })))
+    .onConflictDoNothing()
+    .returning({ id: schema.level.id });
+  if (grades.length) console.log(`${grades.length} grades created.`);
+
+  // ── The other pillars. Suggested names, to be changed to the church's own in the portal. ──
+  const [{ n: hymnCount }] = await db.select({ n: count() }).from(schema.hymnGroup);
+  if (hymnCount === 0) {
+    await db.insert(schema.hymnGroup).values([
+      { name: "Children's hymn group", nameAm: "የሕፃናት መዝሙር", category: "children", sortOrder: 1, description: HYMN_GROUPS.children[0], descriptionAm: HYMN_GROUPS.children[1] },
+      { name: "Central hymn group", nameAm: "የማዕከላውያን መዝሙር", category: "central", sortOrder: 2, description: HYMN_GROUPS.central[0], descriptionAm: HYMN_GROUPS.central[1] },
+      { name: "Youth hymn group", nameAm: "የወጣቶች መዝሙር", category: "youth", sortOrder: 3, description: HYMN_GROUPS.youth[0], descriptionAm: HYMN_GROUPS.youth[1] },
+    ]);
+  }
+  const [{ n: abinetCount }] = await db.select({ n: count() }).from(schema.abinetLevel);
+  if (abinetCount === 0) {
+    await db.insert(schema.abinetLevel).values(ABINET_LEVELS.map(([name, nameAm, en, am], i) => ({ name, nameAm, description: en, descriptionAm: am, sortOrder: i + 1 })));
+  }
+  const [{ n: depCount }] = await db.select({ n: count() }).from(schema.serviceDepartment);
+  if (depCount === 0) {
+    await db.insert(schema.serviceDepartment).values(DEPARTMENTS.map(([name, nameAm, en, am], i) => ({ name, nameAm, description: en, descriptionAm: am, sortOrder: i + 1 })));
+  }
+  if (!hymnCount || !abinetCount || !depCount) console.log("Hymn groups, Abinet levels and service departments created with suggested names. Change them in the portal to your own.");
 
   // ── Landing page content ──
   const [{ n: progCount }] = await db.select({ n: count() }).from(schema.program);

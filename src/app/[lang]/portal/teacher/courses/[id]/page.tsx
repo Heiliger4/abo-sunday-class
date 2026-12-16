@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { pick } from "@/i18n";
 import { portalPage, requireTeachingCourse } from "@/lib/page";
+import { isCourseAdmin, isTeacher } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { AssignmentsTab } from "./_tabs/assignments";
 import { GradebookTab } from "./_tabs/gradebook";
@@ -14,7 +15,7 @@ import { RosterTab } from "./_tabs/roster";
 const TABS = ["materials", "assignments", "quizzes", "gradebook", "roster"] as const;
 
 export default async function CourseWorkspace({ params, searchParams }: PageProps<"/[lang]/portal/teacher/courses/[id]">) {
-  const ctx = await portalPage(["teacher", "admin"]);
+  const ctx = await portalPage((u) => isTeacher(u) || isCourseAdmin(u));
   const { t, locale, user, p } = ctx;
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const course = await requireTeachingCourse(user, id);
@@ -30,13 +31,13 @@ export default async function CourseWorkspace({ params, searchParams }: PageProp
   return (
     <>
       <PageHeader
-        back={{ href: p(user.role === "admin" ? "/admin/courses" : "/teacher/courses"), label: t.portal.sidebar.myClasses }}
+        back={{ href: p(isCourseAdmin(user) ? "/admin/courses" : "/teacher/courses"), label: t.portal.sidebar.myClasses }}
         title={pick(locale, course.subjectName, course.subjectNameAm)}
-        subtitle={`${pick(locale, course.levelName, course.levelNameAm)} · ${course.sectionName} · ${course.yearName}${course.teacherName ? ` · ${course.teacherName}` : ""}`}
+        subtitle={`${pick(locale, course.levelName, course.levelNameAm)} · ${course.sectionName} · ${course.yearName}${course.teacherName ? ` · ${pick(locale, course.teacherName, course.teacherNameAm)}` : ""}`}
         actions={
           <Button asChild variant="outline">
-            <Link href={`${p("/teacher/attendance")}?section=${course.sectionId}`}>
-              <CalendarCheck className="size-4" /> {t.teacher.takeAttendance}
+            <Link href={p(`/units/section/${course.sectionId}`)}>
+              <CalendarCheck className="size-4" /> {t.pillars.nav.attendance}
             </Link>
           </Button>
         }

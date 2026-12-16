@@ -10,7 +10,7 @@ import { AngelDivider } from "@/components/site/angel-divider";
 import { PostCard } from "@/components/site/post-card";
 import { ShareButtons } from "@/components/site/share-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, getDictionary, lp, pick } from "@/i18n";
+import { formatDate, getDictionary, lp, pick, word } from "@/i18n";
 import { getPostBySlug, getRelatedPosts } from "@/lib/blog";
 import { getLocale } from "@/lib/i18n-server";
 import { jsonLd, pageSeo, SITE_URL } from "@/lib/seo";
@@ -169,7 +169,7 @@ async function PostContent({ params }: { params: PageProps<"/[lang]/blog/[slug]"
                   <li key={tag}>
                     <Link href={`${lp(locale, "/blog")}?tag=${encodeURIComponent(tag)}`} className="inline-flex items-center rounded bg-gold/10 px-2 py-1 text-xs hover:bg-gold/20">
                       <Hash className="size-3" />
-                      {tag}
+                      {word(locale, tag)}
                     </Link>
                   </li>
                 ))}

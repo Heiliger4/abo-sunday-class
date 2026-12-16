@@ -1,10 +1,12 @@
+import pillars, { errors } from "./pillars.en";
 const en = {
   meta: {
-    title: "Saris Abo Sunday School",
+    title: "Saris Abo Orthodox Tewahedo Church",
     description:
       "A place for learning, spiritual growth, and preserving the teachings and traditions of the Ethiopian Orthodox Tewahedo Church.",
   },
   common: {
+    skip: "Skip to content",
     viewAll: "View all",
     save: "Save",
     saving: "Saving…",
@@ -62,6 +64,9 @@ const en = {
     total: "Total",
   },
   nav: {
+    servants: "Servants",
+    history: "History",
+    gallery: "Gallery",
     home: "Home",
     about: "About",
     programs: "Programs",
@@ -90,6 +95,12 @@ const en = {
     scroll: "Scroll",
   },
   home: {
+    crosses: {
+      eyebrow: "Crosses of our fathers",
+      title: "Eight hundred years in the hands of priests",
+      body: "Ethiopian craftsmen never made two crosses alike. These were carried at the head of processions from the twelfth century to the eighteenth.",
+      credit: "Photographs: Walters Art Museum, public domain",
+    },
     aboutEyebrow: "About the Institution",
     aboutTitle: "Rooted in tradition, growing in faith",
     missionLabel: "Our Mission",
@@ -123,7 +134,8 @@ const en = {
     noAnnouncements: "No announcements at the moment.",
     ctaTitle: "Continue your journey of learning",
     ctaBody: "Students and teachers can sign in to access classes, materials, assignments and grades.",
-    marquee: "Holy, Holy, Holy · ቅዱስ ቅዱስ ቅዱስ · Glory to God in the highest",
+    marquee: "Holy, Holy, Holy · Glory to God in the highest",
+    marquee2: "Holy God, Holy Mighty, Holy Immortal, have mercy on us",
     infoNextService: "Next service",
     infoLocation: "Find us",
     infoNextFeast: "Next feast",
@@ -265,7 +277,7 @@ const en = {
     excerptHint: "Shown on cards and in search results. Leave empty to use the first lines.",
     content: "Content",
     english: "English",
-    amharic: "አማርኛ",
+    amharic: "Amharic",
     noCategory: "No category",
     tagsLabel: "Tags",
     tagsHint: "Separate with commas, e.g. fasting, saints, youth",
@@ -435,6 +447,23 @@ const en = {
     empty: "No programmes yet. Create the first one.",
   },
   memorial: {
+    facts: [
+      { value: "1st", label: "in his class, from his earliest years" },
+      { value: "99.6%", label: "in grade 8" },
+      { value: "7½", label: "years of study to become a doctor" },
+      { value: "267", label: "in the USMLE medical examination" },
+    ],
+    complete: "The cross of light is complete. Rest in peace, Haile Mariam.",
+    vigilHint: "Each candle adds a star to the cross above.",
+    chapters: ["Childhood", "Years of study", "In the house of God", "Healer and teacher", "Into the light"],
+    storyTitle: "The path of his life",
+    verse: "Blessed are the dead which die in the Lord: that they may rest from their labours; and their works do follow them.",
+    verseRef: "Revelation 14:13",
+    scroll: "His story",
+    lightTitle: "Light a candle for him",
+    lightBody: "Touch to light a candle, and say a short prayer for his soul.",
+    light: "Light a candle",
+    lit: "Your candle is burning. May God remember your prayer.",
     eyebrow: "In loving memory",
     name: "Deacon Dr. Mesfin Ayalew",
     baptismal: "Baptismal name: Haile Mariam",
@@ -516,7 +545,7 @@ const en = {
     deactivated: "This account has been deactivated. Please contact the administrator.",
     failed: "Could not sign in right now. Check your connection and try again.",
   },
-  roles: { admin: "Administrator", teacher: "Teacher", student: "Student", media: "Media manager" },
+  roles: { admin: "Administrator", teacher: "Teacher", student: "Student", media: "Media manager", staff: "Area admin" },
   portal: {
     welcome: "Welcome",
     greeting: "Peace be with you",
@@ -657,8 +686,6 @@ const en = {
     default: "Default",
     makeDefault: "Make default",
     publication: "Grade publication",
-    teachersCanPublish: "Teachers can publish grades",
-    teachersCanPublishHelp: "When off, only administrators can publish grades.",
     snapshotNote:
       "Published grades are frozen. Changing these settings never alters grades that were already published.",
   },
@@ -818,7 +845,7 @@ const en = {
     mapHint: "Shown on the footer map and to search engines. Find it by right-clicking the church in any online map.",
     scheduleSection: "Weekly schedule",
     schedule: "Services and classes",
-    scheduleHint: "One per line: Day | Time | English title | Amharic title, e.g. Sunday | 6:00 AM | Divine Liturgy | ቅዳሴ",
+    scheduleHint: "One per line: Day | Time | English title | Amharic title, e.g. Sunday | 6:00 AM | Divine Liturgy | Kidase",
     programs: "Learning programs",
     newProgram: "New program",
     icon: "Icon",
@@ -860,6 +887,8 @@ const en = {
     records: "records",
   },
   audit: { title: "Audit Log", subtitle: "Every grade change and sensitive action is recorded.", actor: "By", action: "Action", entity: "Record", when: "When" },
+  pillars,
+  errors,
   notFound: { title: "Page not found", body: "The page you are looking for does not exist.", home: "Go home" },
 };
 

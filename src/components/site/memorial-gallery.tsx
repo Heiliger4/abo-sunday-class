@@ -1,9 +1,20 @@
 "use client";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ShowcaseImage } from "./showcase-image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Photo = { src: string; w: number; h: number; caption: string };
+type Photo = { src: string; w: number; h: number; caption: string; /** when it should say more than the caption */ alt?: string };
+
+/** Files of the site go through the image optimiser; uploaded showcase photos must not be cached there. */
+function Pic({ photo: p, sizes, className, large }: { photo: Photo; sizes: string; className: string; large?: boolean }) {
+  const alt = p.alt ?? p.caption;
+  return p.src.startsWith("/") ? (
+    <Image src={p.src} alt={alt} width={p.w} height={p.h} sizes={sizes} className={className} />
+  ) : (
+    <ShowcaseImage src={p.src} alt={alt} width={p.w} height={p.h} large={large} className={className} />
+  );
+}
 
 /** A large masonry gallery with a keyboard-friendly lightbox. */
 export function MemorialGallery({ photos, labels }: { photos: Photo[]; labels: { open: string; close: string; prev: string; next: string } }) {
@@ -42,11 +53,8 @@ export function MemorialGallery({ photos, labels }: { photos: Photo[]; labels: {
               className="group relative block w-full overflow-hidden rounded-xl bg-white p-2 pb-3 text-left shadow-[0_20px_50px_-25px_oklch(0.4_0.08_250/0.7)] ring-1 ring-gold/25 transition duration-500 hover:-translate-y-1 dark:bg-card"
             >
               <span className="relative block overflow-hidden rounded-lg">
-                <Image
-                  src={p.src}
-                  alt={p.caption}
-                  width={p.w}
-                  height={p.h}
+                <Pic
+                  photo={p}
                   sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
                   className="h-auto w-full transition duration-700 group-hover:scale-[1.03]"
                 />
@@ -66,12 +74,10 @@ export function MemorialGallery({ photos, labels }: { photos: Photo[]; labels: {
       >
         {current ? (
           <figure className="relative">
-            <Image
+            <Pic
               key={current.src}
-              src={current.src}
-              alt={current.caption}
-              width={current.w}
-              height={current.h}
+              photo={current}
+              large
               sizes="96vw"
               className="mx-auto max-h-[82vh] w-auto rounded-lg object-contain shadow-2xl animate-in fade-in zoom-in-95"
             />

@@ -1,12 +1,14 @@
+import pillars, { errors } from "./pillars.am";
 import type { Dictionary } from "./en";
 
 const am: Dictionary = {
   meta: {
-    title: "ሳሪስ አቦ ሰንበት ትምህርት ቤት",
+    title: "ሳሪስ አቦ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን",
     description:
       "የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያንን ትምህርትና ትውፊት የምንማርበት፣ በመንፈስ የምናድግበትና የምንጠብቅበት ስፍራ።",
   },
   common: {
+    skip: "ወደ ይዘቱ እለፍ",
     viewAll: "ሁሉንም እይ",
     save: "አስቀምጥ",
     saving: "በማስቀመጥ ላይ…",
@@ -64,6 +66,9 @@ const am: Dictionary = {
     total: "ድምር",
   },
   nav: {
+    servants: "አገልጋዮች",
+    history: "ታሪክ",
+    gallery: "ምስሎች",
     home: "መነሻ",
     about: "ስለ እኛ",
     programs: "መርሐ ግብሮች",
@@ -92,6 +97,12 @@ const am: Dictionary = {
     scroll: "ወደ ታች",
   },
   home: {
+    crosses: {
+      eyebrow: "የአባቶቻችን መስቀሎች",
+      title: "ስምንት መቶ ዓመታት በካህናት እጅ",
+      body: "የኢትዮጵያ ባለ እጆች ሁለት ተመሳሳይ መስቀል ሠርተው አያውቁም። እነዚህ ከዐሥራ ሁለተኛው እስከ ዐሥራ ስምንተኛው መቶ ክፍለ ዘመን በዑደት ፊት ሲወጡ የነበሩ ናቸው።",
+      credit: "ፎቶዎች፦ ዋልተርስ የሥነ ጥበብ ሙዚየም፣ ለሕዝብ ክፍት",
+    },
     aboutEyebrow: "ስለ ተቋሙ",
     aboutTitle: "በትውፊት የጸና፣ በሃይማኖት የሚያድግ",
     missionLabel: "ተልእኳችን",
@@ -125,7 +136,8 @@ const am: Dictionary = {
     noAnnouncements: "በአሁኑ ጊዜ ምንም ማስታወቂያ የለም።",
     ctaTitle: "የትምህርት ጉዞዎን ይቀጥሉ",
     ctaBody: "ተማሪዎችና መምህራን ክፍሎችን፣ ትምህርቶችን፣ የቤት ሥራዎችንና ውጤቶችን ለማግኘት ይግቡ።",
-    marquee: "ቅዱስ ቅዱስ ቅዱስ · Holy, Holy, Holy · ስብሐት ለእግዚአብሔር በአርያም",
+    marquee: "ቅዱስ ቅዱስ ቅዱስ · ስብሐት ለእግዚአብሔር በአርያም",
+    marquee2: "ቅዱስ እግዚአብሔር፣ ቅዱስ ኃያል፣ ቅዱስ ሕያው ዘኢይመውት ተሣሃለነ",
     infoNextService: "ቀጣዩ አገልግሎት",
     infoLocation: "አድራሻችን",
     infoNextFeast: "ቀጣዩ በዓል",
@@ -265,7 +277,7 @@ const am: Dictionary = {
     excerpt: "ማጠቃለያ",
     excerptHint: "በካርዶችና በፍለጋ ውጤቶች ላይ ይታያል። ባዶ ከተተወ የመጀመሪያዎቹ መስመሮች ይወሰዳሉ።",
     content: "ይዘት",
-    english: "English",
+    english: "እንግሊዝኛ",
     amharic: "አማርኛ",
     noCategory: "ምድብ የለም",
     tagsLabel: "መለያዎች",
@@ -435,6 +447,23 @@ const am: Dictionary = {
     empty: "እስካሁን መርሐ ግብር የለም። የመጀመሪያውን ይፍጠሩ።",
   },
   memorial: {
+    facts: [
+      { value: "፩ኛ", label: "ከልጅነታቸው ጀምሮ በክፍላቸው" },
+      { value: "99.6%", label: "በ8ኛ ክፍል" },
+      { value: "7½", label: "ዓመታት የሕክምና ትምህርት" },
+      { value: "267", label: "በዓለም አቀፉ የሕክምና ፈተና" },
+    ],
+    complete: "የብርሃን መስቀሉ ተሟልቷል። ነፍሳቸውን በሰላም ያሳርፍልን።",
+    vigilHint: "እያንዳንዱ ሻማ ከላይ ላለው መስቀል አንድ ኮከብ ይጨምራል።",
+    chapters: ["ልጅነት", "የትምህርት ዘመን", "በእግዚአብሔር ቤት", "ሐኪምና መምህር", "ወደ ብርሃን"],
+    storyTitle: "የሕይወታቸው ጎዳና",
+    verse: "በጌታ የሚሞቱ ሙታን ብፁዓን ናቸው፤ ከድካማቸው ያርፉ ዘንድ፥ ሥራቸውም ይከተላቸዋል።",
+    verseRef: "ራእይ 14፥13",
+    scroll: "የሕይወት ታሪካቸው",
+    lightTitle: "ሻማ ያብሩላቸው",
+    lightBody: "ሻማ ለማብራት ይንኩ፤ ለነፍሳቸውም አጭር ጸሎት ያድርጉ።",
+    light: "ሻማ አብራ",
+    lit: "ሻማዎ በርቷል። እግዚአብሔር ጸሎትዎን ያስብ።",
     eyebrow: "ለዘላለም መታሰቢያ",
     name: "ዲ/ን ዶ/ር መስፍን አያሌው",
     baptismal: "የክርስትና ስም፦ ኃይለ ማርያም",
@@ -514,7 +543,7 @@ const am: Dictionary = {
     deactivated: "ይህ መለያ ታግዷል። እባክዎ አስተዳዳሪውን ያነጋግሩ።",
     failed: "አሁን መግባት አልተቻለም። ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።",
   },
-  roles: { admin: "አስተዳዳሪ", teacher: "መምህር", student: "ተማሪ", media: "የሚዲያ አስተባባሪ" },
+  roles: { admin: "አስተዳዳሪ", teacher: "መምህር", student: "ተማሪ", media: "የሚዲያ አስተባባሪ", staff: "የዘርፍ አስተዳዳሪ" },
   portal: {
     welcome: "እንኳን ደህና መጡ",
     greeting: "ሰላም ለእናንተ ይሁን",
@@ -655,8 +684,6 @@ const am: Dictionary = {
     default: "ነባሪ",
     makeDefault: "ነባሪ አድርግ",
     publication: "የውጤት ማሳወቂያ",
-    teachersCanPublish: "መምህራን ውጤት ማሳወቅ ይችላሉ",
-    teachersCanPublishHelp: "ሲጠፋ ውጤትን ማሳወቅ የሚችሉት አስተዳዳሪዎች ብቻ ናቸው።",
     snapshotNote: "የታወቁ ውጤቶች ይቆለፋሉ። እነዚህን ቅንብሮች መቀየር ቀድሞ የታወቁ ውጤቶችን አይለውጥም።",
   },
   teacher: {
@@ -810,8 +837,8 @@ const am: Dictionary = {
     telegram: "የቴሌግራም አድራሻ",
     tiktok: "የቲክቶክ አድራሻ",
     foundedYear: "የተመሠረተበት ዓመት",
-    mapLat: "የካርታ ኬክሮስ (latitude)",
-    mapLng: "የካርታ ኬንትሮስ (longitude)",
+    mapLat: "የካርታ ኬክሮስ",
+    mapLng: "የካርታ ኬንትሮስ",
     mapHint: "በግርጌው ካርታና ለፍለጋ ሞተሮች ይታያል።",
     scheduleSection: "ሳምንታዊ መርሐ ግብር",
     schedule: "አገልግሎቶችና ትምህርቶች",
@@ -857,6 +884,8 @@ const am: Dictionary = {
     records: "መዝገቦች",
   },
   audit: { title: "የክትትል መዝገብ", subtitle: "እያንዳንዱ የውጤት ለውጥና አስፈላጊ ተግባር ይመዘገባል።", actor: "በ", action: "ተግባር", entity: "መዝገብ", when: "መቼ" },
+  pillars,
+  errors,
   notFound: { title: "ገጹ አልተገኘም", body: "የሚፈልጉት ገጽ የለም።", home: "ወደ መነሻ" },
 };
 

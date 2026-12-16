@@ -1,5 +1,6 @@
 import Form from "next/form";
-import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import Link from "next/link";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { Plus, UserMinus } from "lucide-react";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { ConfirmAction, FormDialog } from "@/components/portal/forms";
@@ -7,64 +8,31 @@ import { StudentPicker } from "@/components/portal/student-picker";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
+import { candidateStudents } from "@/domain/people";
 import { pick } from "@/i18n";
 import { rosterForSection } from "@/lib/access";
 import { portalPage } from "@/lib/page";
+import { inScope, isCourseAdmin } from "@/lib/permissions";
 import { enrollAction, unenrollAction } from "@/server/admin";
 
 export default async function EnrollmentsPage({ searchParams }: PageProps<"/[lang]/portal/admin/enrollments">) {
-  const { t, locale, p } = await portalPage(["admin"]);
+  const { t, locale, user, p } = await portalPage(isCourseAdmin);
   const sp = await searchParams;
-  const sections = await db
-    .select({ id: schema.section.id, name: schema.section.name, level: schema.level.name, levelAm: schema.level.nameAm, capacity: schema.section.capacity, yearId: schema.section.academicYearId })
+  const all = await db
+    .select({ id: schema.section.id, name: schema.section.name, level: schema.level.name, levelAm: schema.level.nameAm, capacity: schema.section.capacity, yearId: schema.section.academicYearId, levelId: schema.section.levelId })
     .from(schema.section)
     .innerJoin(schema.level, eq(schema.level.id, schema.section.levelId))
     .innerJoin(schema.academicYear, eq(schema.academicYear.id, schema.section.academicYearId))
-    .where(eq(schema.academicYear.isCurrent, true))
+    .where(and(eq(schema.academicYear.isCurrent, true), isNull(schema.section.archivedAt)))
     .orderBy(asc(schema.level.sortOrder), asc(schema.section.name));
+  const sections = all.filter((s) => inScope(user.grants.course, s.levelId));
   const sectionId = typeof sp.section === "string" && sections.some((s) => s.id === sp.section) ? sp.section : sections[0]?.id;
   const section = sections.find((s) => s.id === sectionId);
   const label = (s: (typeof sections)[number]) => `${pick(locale, s.level, s.levelAm)} · ${s.name}`;
 
   const roster = sectionId ? await rosterForSection(sectionId) : [];
-  // Students not yet in any class this year are listed first.
-  const yearSectionIds = sections.map((s) => s.id);
-  const [unplaced, others] = sectionId
-    ? await Promise.all([
-        db
-          .select({ id: schema.user.id, name: schema.user.name, username: schema.user.username })
-          .from(schema.user)
-          .where(
-            and(
-              eq(schema.user.role, "student"),
-              eq(schema.user.banned, false),
-              notInArray(
-                schema.user.id,
-                db
-                  .select({ id: schema.enrollment.studentId })
-                  .from(schema.enrollment)
-                  .where(and(eq(schema.enrollment.status, "active"), inArray(schema.enrollment.sectionId, yearSectionIds))),
-              ),
-            ),
-          )
-          .orderBy(asc(schema.user.name)),
-        db
-          .select({ id: schema.user.id, name: schema.user.name, username: schema.user.username })
-          .from(schema.user)
-          .where(
-            and(
-              eq(schema.user.role, "student"),
-              notInArray(schema.user.id, db.select({ id: schema.enrollment.studentId }).from(schema.enrollment).where(eq(schema.enrollment.sectionId, sectionId))),
-            ),
-          )
-          .orderBy(asc(schema.user.name)),
-      ])
-    : [[], []];
-  const unplacedIds = new Set(unplaced.map((u) => u.id));
-  const candidates = [
-    ...unplaced.map((u) => ({ ...u, note: "★" })),
-    ...others.filter((o) => !unplacedIds.has(o.id)).map((o) => ({ ...o, note: null })),
-  ];
+  // Only students without a class this year: everyone else is moved with a transfer, so the old place stays on record.
+  const candidates = section ? (await candidateStudents(user, "section", section.id, section.yearId)).map((c) => ({ id: c.id, name: pick(locale, c.name, c.nameAm), nameAm: c.nameAm, username: c.username })) : [];
 
   return (
     <>
@@ -91,6 +59,8 @@ export default async function EnrollmentsPage({ searchParams }: PageProps<"/[lan
                 </span>
               }
               actions={
+                <>
+                <Button variant="outline" asChild><Link href={p(`/units/section/${section.id}`)}>{t.pillars.units.timetable}, {t.pillars.units.teachers}</Link></Button>
                 <FormDialog
                   title={`${t.academic.enroll} · ${label(section)}`}
                   action={enrollAction}
@@ -100,6 +70,7 @@ export default async function EnrollmentsPage({ searchParams }: PageProps<"/[lan
                   <input type="hidden" name="sectionId" value={section.id} />
                   <StudentPicker students={candidates} searchLabel={t.common.search} />
                 </FormDialog>
+                </>
               }
               bodyClassName="p-0"
             >
@@ -112,14 +83,14 @@ export default async function EnrollmentsPage({ searchParams }: PageProps<"/[lan
                       <span className="flex items-center gap-3">
                         <span className="w-6 text-right text-xs text-muted-foreground tabular-nums">{i + 1}</span>
                         <span>
-                          <span className="font-medium">{s.name}</span> <span className="text-xs text-muted-foreground">@{s.username}</span>
+                          <Link href={p(`/students/${s.id}`)} className="font-medium hover:text-primary">{pick(locale, s.name, s.nameAm)}</Link> <span className="text-xs text-muted-foreground">@{s.username}</span>
                         </span>
                       </span>
                       <ConfirmAction
                         action={unenrollAction}
                         fields={{ id: s.enrollmentId }}
-                        title={t.academic.remove}
-                        description={s.name}
+                        title={`${t.academic.remove}: ${s.name}`}
+                        description={t.pillars.profile360.leaveConfirm}
                         confirmLabel={t.academic.remove}
                         cancelLabel={t.common.cancel}
                         trigger={<Button variant="ghost" size="icon" aria-label={t.academic.remove}><UserMinus className="size-4 text-destructive" /></Button>}

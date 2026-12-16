@@ -1,18 +1,25 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
   numeric,
   pgEnum,
+  pgSequence,
   pgTable,
+  primaryKey,
   text,
+  time,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -127,6 +134,15 @@ export const program = pgTable("program", {
   createdAt: createdAt(),
 });
 
+/** The audience a notice or a shared material is meant for. Real foreign keys, at most one filled in. */
+const audienceColumns = () => ({
+  levelId: uuid("level_id").references((): AnyPgColumn => level.id, { onDelete: "cascade" }),
+  sectionId: uuid("section_id").references((): AnyPgColumn => section.id, { onDelete: "cascade" }),
+  hymnGroupId: uuid("hymn_group_id").references((): AnyPgColumn => hymnGroup.id, { onDelete: "cascade" }),
+  abinetLevelId: uuid("abinet_level_id").references((): AnyPgColumn => abinetLevel.id, { onDelete: "cascade" }),
+  departmentId: uuid("department_id").references((): AnyPgColumn => serviceDepartment.id, { onDelete: "cascade" }),
+});
+
 export const audienceEnum = pgEnum("audience", ["public", "all", "teachers", "students"]);
 
 export const announcement = pgTable(
@@ -140,24 +156,42 @@ export const announcement = pgTable(
     audience: audienceEnum("audience").notNull().default("public"),
     /** Optional: restrict to a single course (teacher announcements). */
     courseId: uuid("course_id").references(() => course.id, { onDelete: "cascade" }),
+    /** Optional: restrict to one grade, class, hymn group, Abinet level or department (at most one). */
+    ...audienceColumns(),
     pinned: boolean("pinned").notNull().default(false),
     eventDate: date("event_date"),
+    /** Shown from publishOn until the end of expiresOn (both optional). */
+    publishOn: date("publish_on"),
+    expiresOn: date("expires_on"),
     authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
-  (t) => [index("announcement_audience_idx").on(t.audience, t.createdAt)],
+  (t) => [
+    index("announcement_audience_idx").on(t.audience, t.createdAt),
+    check(
+      "announcement_one_target",
+      sql`num_nonnulls(${t.courseId}, ${t.levelId}, ${t.sectionId}, ${t.hymnGroupId}, ${t.abinetLevelId}, ${t.departmentId}) <= 1`,
+    ),
+    check("announcement_dates", sql`${t.expiresOn} is null or ${t.publishOn} is null or ${t.expiresOn} >= ${t.publishOn}`),
+  ],
 );
 
 /* ──────────────────────────── Academic structure ──────────────────────────── */
 
-export const academicYear = pgTable("academic_year", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  startDate: date("start_date").notNull(),
-  endDate: date("end_date").notNull(),
-  isCurrent: boolean("is_current").notNull().default(false),
-  createdAt: createdAt(),
-});
+export const academicYear = pgTable(
+  "academic_year",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    isCurrent: boolean("is_current").notNull().default(false),
+    /** Once set, the year is read-only history (only the main admin may correct it). */
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("academic_year_one_current").on(t.isCurrent).where(sql`${t.isCurrent}`)],
+);
 
 export const term = pgTable("term", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -170,14 +204,22 @@ export const term = pgTable("term", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
-/** Grade / level, e.g. "Children", "Youth", "Grade 1". */
-export const level = pgTable("level", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  nameAm: text("name_am"),
-  description: text("description"),
-  sortOrder: integer("sort_order").notNull().default(0),
-});
+/**
+ * A course level: grades 1 to 12. Levels without a grade number come from before
+ * grades were introduced; they keep their history but take no new classes.
+ */
+export const level = pgTable(
+  "level",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    nameAm: text("name_am"),
+    description: text("description"),
+    gradeNumber: integer("grade_number").unique(),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [check("level_grade_range", sql`${t.gradeNumber} between 1 and 12`)],
+);
 
 /** Class / section within a level for an academic year. */
 export const section = pgTable(
@@ -193,8 +235,13 @@ export const section = pgTable(
     name: text("name").notNull(),
     homeroomTeacherId: text("homeroom_teacher_id").references(() => user.id, { onDelete: "set null" }),
     capacity: integer("capacity"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
-  (t) => [index("section_year_idx").on(t.academicYearId)],
+  (t) => [
+    index("section_year_idx").on(t.academicYearId),
+    // Lets an enrollment prove that its year is the year of its class.
+    unique("section_id_year_uq").on(t.id, t.academicYearId),
+  ],
 );
 
 export const subject = pgTable("subject", {
@@ -227,6 +274,10 @@ export const course = pgTable(
   ],
 );
 
+/**
+ * Places a student in a class for an academic year. Never overwritten: a transfer
+ * or a promotion closes the row (status, end date) and opens a new one.
+ */
 export const enrollment = pgTable(
   "enrollment",
   {
@@ -234,15 +285,27 @@ export const enrollment = pgTable(
     studentId: text("student_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    sectionId: uuid("section_id")
+    sectionId: uuid("section_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    status: text("status", { enum: ["active", "transferred", "promoted", "retained", "completed", "withdrawn"] })
       .notNull()
-      .references(() => section.id, { onDelete: "cascade" }),
-    status: text("status").notNull().default("active"),
+      .default("active"),
+    startDate: date("start_date").notNull().default(sql`current_date`),
+    endDate: date("end_date"),
+    note: text("note"),
     createdAt: createdAt(),
   },
   (t) => [
-    uniqueIndex("enrollment_uq").on(t.studentId, t.sectionId),
+    foreignKey({
+      name: "enrollment_section_year_fk",
+      columns: [t.sectionId, t.academicYearId],
+      foreignColumns: [section.id, section.academicYearId],
+    }).onDelete("cascade"),
+    uniqueIndex("enrollment_one_active").on(t.studentId, t.academicYearId).where(sql`${t.status} = 'active'`),
     index("enrollment_section_idx").on(t.sectionId),
+    index("enrollment_student_idx").on(t.studentId),
+    check("enrollment_status", sql`${t.status} in ('active','transferred','promoted','retained','completed','withdrawn')`),
+    check("enrollment_closed", sql`(${t.status} = 'active') = (${t.endDate} is null)`),
   ],
 );
 
@@ -402,6 +465,21 @@ export const assessmentCategory = pgTable("assessment_category", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
+/** Weights for one course, where they differ from the school-wide ones. 0 = this course does not use the category. */
+export const courseWeight = pgTable(
+  "course_weight",
+  {
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => course.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => assessmentCategory.id, { onDelete: "cascade" }),
+    weight: numeric("weight", { precision: 5, scale: 2 }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.courseId, t.categoryId] }), check("course_weight_range", sql`${t.weight} between 0 and 100`)],
+);
+
 /** A gradebook column for a course in a term. */
 export const assessment = pgTable(
   "assessment",
@@ -439,7 +517,7 @@ export const mark = pgTable(
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
   },
-  (t) => [uniqueIndex("mark_uq").on(t.assessmentId, t.studentId)],
+  (t) => [uniqueIndex("mark_uq").on(t.assessmentId, t.studentId), check("mark_not_negative", sql`${t.score} >= 0`)],
 );
 
 export type GradeSnapshotRow = {
@@ -449,7 +527,9 @@ export type GradeSnapshotRow = {
   letter: string;
   remark: string | null;
   passed: boolean;
-  breakdown: { category: string; weight: number; percent: number }[];
+  /** Assessments without a mark. They count as zero in the total, but are reported as missing. */
+  missing?: number;
+  breakdown: { category: string; categoryAm?: string | null; weight: number; percent: number; points?: number }[];
 };
 
 /**
@@ -480,13 +560,16 @@ export const gradePublication = pgTable(
 
 export const attendanceStatusEnum = pgEnum("attendance_status", ["present", "absent", "late", "excused"]);
 
+/** One student at one session. sectionId and date repeat the session's, for fast course reports. */
 export const attendance = pgTable(
   "attendance",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    sectionId: uuid("section_id")
+    sessionId: uuid("session_id")
       .notNull()
-      .references(() => section.id, { onDelete: "cascade" }),
+      .references(() => activitySession.id, { onDelete: "cascade" }),
+    /** Only for course classes; empty for hymn study, Abinet and departments. */
+    sectionId: uuid("section_id").references(() => section.id, { onDelete: "cascade" }),
     studentId: text("student_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
@@ -497,8 +580,9 @@ export const attendance = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    uniqueIndex("attendance_uq").on(t.sectionId, t.date, t.studentId),
+    uniqueIndex("attendance_session_student_uq").on(t.sessionId, t.studentId),
     index("attendance_student_idx").on(t.studentId),
+    index("attendance_section_idx").on(t.sectionId, t.date),
   ],
 );
 
@@ -628,6 +712,475 @@ export const dayProgram = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("day_program_date_idx").on(t.date)],
+);
+
+/* ─────────────────────────────── People ─────────────────────────────── */
+
+/** Numbers for new student codes: ABO-00001, ABO-00002, … */
+export const studentCodeSeq = pgSequence("student_code_seq", { startWith: 1 });
+
+/**
+ * The one student profile. Its key is the account itself, so a student can never
+ * have two: class, hymn group, Abinet level and departments all hang off user.id.
+ */
+export const studentProfile = pgTable(
+  "student_profile",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => user.id, { onDelete: "cascade" }),
+    code: text("code")
+      .notNull()
+      .unique()
+      .default(sql`'ABO-' || lpad(nextval('student_code_seq')::text, 5, '0')`),
+    birthDate: date("birth_date"),
+    gender: text("gender", { enum: ["male", "female"] }),
+    guardianName: text("guardian_name"),
+    guardianRelation: text("guardian_relation"),
+    guardianPhone: text("guardian_phone"),
+    status: text("status", { enum: ["active", "inactive", "graduated", "transferred_out"] }).notNull().default("active"),
+    joinedOn: date("joined_on").notNull().default(sql`current_date`),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("student_profile_status_idx").on(t.status),
+    check("student_profile_status", sql`${t.status} in ('active','inactive','graduated','transferred_out')`),
+  ],
+);
+
+/** Anyone can be given one, including a student or an admin who also teaches. */
+export const teacherProfile = pgTable("teacher_profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  specialties: text("specialties"),
+  status: text("status", { enum: ["active", "inactive"] }).notNull().default("active"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * Scoped admin roles. The scope is data: an empty scope column means the whole
+ * pillar, a filled one means just that grade, group, level or department.
+ * The main admin is user.role = 'admin' and needs no row here.
+ */
+export const adminAssignment = pgTable(
+  "admin_assignment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ["course", "hymn", "abinet", "department", "content"] }).notNull(),
+    levelId: uuid("level_id").references(() => level.id, { onDelete: "cascade" }),
+    hymnGroupId: uuid("hymn_group_id").references(() => hymnGroup.id, { onDelete: "cascade" }),
+    abinetLevelId: uuid("abinet_level_id").references(() => abinetLevel.id, { onDelete: "cascade" }),
+    departmentId: uuid("department_id").references(() => serviceDepartment.id, { onDelete: "cascade" }),
+    startDate: date("start_date").notNull().default(sql`current_date`),
+    endDate: date("end_date"),
+    status: text("status", { enum: ["active", "ended"] }).notNull().default("active"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("admin_assignment_user_idx").on(t.userId, t.status),
+    check("admin_assignment_role", sql`${t.role} in ('course','hymn','abinet','department','content')`),
+    // The scope must belong to the role, and a department admin always has a department.
+    check(
+      "admin_assignment_scope",
+      sql`(${t.levelId} is null or ${t.role} = 'course') and (${t.hymnGroupId} is null or ${t.role} = 'hymn') and (${t.abinetLevelId} is null or ${t.role} = 'abinet') and ((${t.departmentId} is not null) = (${t.role} = 'department'))`,
+    ),
+  ],
+);
+
+/* ────────────────── Hymn study, Abinet and service departments ────────────────── */
+
+const unitStatus = () => text("status", { enum: ["active", "archived"] }).notNull().default("active");
+
+export const hymnGroup = pgTable("hymn_group", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  nameAm: text("name_am"),
+  category: text("category", { enum: ["children", "central", "youth"] }).notNull(),
+  description: text("description"),
+    descriptionAm: text("description_am"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  status: unitStatus(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const hymnMembership = pgTable(
+  "hymn_membership",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    hymnGroupId: uuid("hymn_group_id")
+      .notNull()
+      .references(() => hymnGroup.id, { onDelete: "restrict" }),
+    status: text("status", { enum: ["active", "moved", "left"] }).notNull().default("active"),
+    startDate: date("start_date").notNull().default(sql`current_date`),
+    endDate: date("end_date"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("hymn_membership_one_active").on(t.studentId).where(sql`${t.status} = 'active'`),
+    index("hymn_membership_group_idx").on(t.hymnGroupId),
+    check("hymn_membership_closed", sql`(${t.status} = 'active') = (${t.endDate} is null)`),
+  ],
+);
+
+export const abinetLevel = pgTable("abinet_level", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  nameAm: text("name_am"),
+  description: text("description"),
+    descriptionAm: text("description_am"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  status: unitStatus(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Optional teaching groups, for a level with too many students for one teacher. */
+export const abinetGroup = pgTable(
+  "abinet_group",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    abinetLevelId: uuid("abinet_level_id")
+      .notNull()
+      .references(() => abinetLevel.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    nameAm: text("name_am"),
+    status: unitStatus(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [unique("abinet_group_id_level_uq").on(t.id, t.abinetLevelId)],
+);
+
+export const abinetPlacement = pgTable(
+  "abinet_placement",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    abinetLevelId: uuid("abinet_level_id")
+      .notNull()
+      .references(() => abinetLevel.id, { onDelete: "restrict" }),
+    abinetGroupId: uuid("abinet_group_id"),
+    status: text("status", { enum: ["active", "advanced", "moved", "left"] }).notNull().default("active"),
+    startDate: date("start_date").notNull().default(sql`current_date`),
+    endDate: date("end_date"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // The group must be a group of this level.
+    foreignKey({
+      name: "abinet_placement_group_fk",
+      columns: [t.abinetGroupId, t.abinetLevelId],
+      foreignColumns: [abinetGroup.id, abinetGroup.abinetLevelId],
+    }),
+    uniqueIndex("abinet_placement_one_active").on(t.studentId).where(sql`${t.status} = 'active'`),
+    index("abinet_placement_level_idx").on(t.abinetLevelId),
+    check("abinet_placement_closed", sql`(${t.status} = 'active') = (${t.endDate} is null)`),
+  ],
+);
+
+export const serviceDepartment = pgTable("service_department", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  nameAm: text("name_am"),
+  description: text("description"),
+    descriptionAm: text("description_am"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  status: unitStatus(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const departmentMembership = pgTable(
+  "department_membership",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    departmentId: uuid("department_id")
+      .notNull()
+      .references(() => serviceDepartment.id, { onDelete: "restrict" }),
+    role: text("role", { enum: ["member", "leader", "other"] }).notNull().default("member"),
+    status: text("status", { enum: ["active", "left"] }).notNull().default("active"),
+    startDate: date("start_date").notNull().default(sql`current_date`),
+    endDate: date("end_date"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Several departments at once, but each only once.
+    uniqueIndex("department_membership_one_active").on(t.studentId, t.departmentId).where(sql`${t.status} = 'active'`),
+    index("department_membership_department_idx").on(t.departmentId),
+    check("department_membership_closed", sql`(${t.status} = 'active') = (${t.endDate} is null)`),
+  ],
+);
+
+/* ───────────────────── Teachers, timetable and sessions ───────────────────── */
+
+/**
+ * What a teacher, a timetable entry or a session belongs to: exactly one class,
+ * hymn group, Abinet level, Abinet group or department.
+ */
+const targetColumns = () => ({
+  sectionId: uuid("section_id").references(() => section.id, { onDelete: "cascade" }),
+  hymnGroupId: uuid("hymn_group_id").references(() => hymnGroup.id, { onDelete: "cascade" }),
+  abinetLevelId: uuid("abinet_level_id").references(() => abinetLevel.id, { onDelete: "cascade" }),
+  abinetGroupId: uuid("abinet_group_id").references(() => abinetGroup.id, { onDelete: "cascade" }),
+  departmentId: uuid("department_id").references(() => serviceDepartment.id, { onDelete: "cascade" }),
+});
+type TargetCols = Record<"sectionId" | "hymnGroupId" | "abinetLevelId" | "abinetGroupId" | "departmentId", AnyPgColumn>;
+const oneTarget = (t: TargetCols) =>
+  sql`num_nonnulls(${t.sectionId}, ${t.hymnGroupId}, ${t.abinetLevelId}, ${t.abinetGroupId}, ${t.departmentId}) = 1`;
+
+export const teacherAssignment = pgTable(
+  "teacher_assignment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teacherId: text("teacher_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    ...targetColumns(),
+    role: text("role", { enum: ["lead", "assistant"] }).notNull().default("lead"),
+    status: text("status", { enum: ["active", "ended"] }).notNull().default("active"),
+    startDate: date("start_date").notNull().default(sql`current_date`),
+    endDate: date("end_date"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("teacher_assignment_teacher_idx").on(t.teacherId, t.status),
+    check("teacher_assignment_target", oneTarget(t)),
+    check("teacher_assignment_no_department", sql`${t.departmentId} is null`),
+  ],
+);
+
+/** A recurring day, time and place. */
+export const scheduleEntry = pgTable(
+  "schedule_entry",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ...targetColumns(),
+    /** 0 = Sunday … 6 = Saturday */
+    dayOfWeek: integer("day_of_week").notNull(),
+    startTime: time("start_time").notNull(),
+    endTime: time("end_time").notNull(),
+    place: text("place").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    status: text("status", { enum: ["active", "ended"] }).notNull().default("active"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("schedule_entry_day_idx").on(t.dayOfWeek, t.status),
+    check("schedule_entry_target", oneTarget(t)),
+    check("schedule_entry_day", sql`${t.dayOfWeek} between 0 and 6`),
+    check("schedule_entry_times", sql`${t.endTime} > ${t.startTime}`),
+  ],
+);
+
+/** One dated meeting. Usually made from a timetable entry; scheduleEntryId is empty for an extra one. */
+export const activitySession = pgTable(
+  "activity_session",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scheduleEntryId: uuid("schedule_entry_id").references(() => scheduleEntry.id, { onDelete: "set null" }),
+    ...targetColumns(),
+    date: date("date").notNull(),
+    startTime: time("start_time"),
+    endTime: time("end_time"),
+    place: text("place"),
+    status: text("status", { enum: ["scheduled", "held", "cancelled"] }).notNull().default("scheduled"),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("activity_session_entry_date_uq").on(t.scheduleEntryId, t.date),
+    index("activity_session_date_idx").on(t.date),
+    index("activity_session_section_idx").on(t.sectionId, t.date),
+    check("activity_session_target", oneTarget(t)),
+  ],
+);
+
+/* ─────────────────────────── Awards and shared materials ─────────────────────────── */
+
+export const award = pgTable(
+  "award",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    category: text("category", { enum: ["result", "attendance", "hymn", "abinet", "service", "other"] }).notNull(),
+    title: text("title").notNull(),
+    titleAm: text("title_am"),
+    reason: text("reason").notNull(),
+    reasonAm: text("reason_am"),
+    awardedOn: date("awarded_on").notNull(),
+    /** The department that gave a service award, so each department sees only its own. */
+    departmentId: uuid("department_id").references(() => serviceDepartment.id, { onDelete: "set null" }),
+    givenBy: text("given_by").references(() => user.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["active", "withdrawn"] }).notNull().default("active"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("award_student_idx").on(t.studentId)],
+);
+
+/** A file or link shared with an audience (course materials stay with their course). */
+export const sharedMaterial = pgTable(
+  "shared_material",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    titleAm: text("title_am"),
+    description: text("description"),
+    descriptionAm: text("description_am"),
+    url: text("url"),
+    filePath: text("file_path"),
+    fileName: text("file_name"),
+    /** No target at all = every student. */
+    ...audienceColumns(),
+    status: unitStatus(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      "shared_material_one_target",
+      sql`num_nonnulls(${t.levelId}, ${t.sectionId}, ${t.hymnGroupId}, ${t.abinetLevelId}, ${t.departmentId}) <= 1`,
+    ),
+    check("shared_material_content", sql`${t.url} is not null or ${t.filePath} is not null`),
+  ],
+);
+
+/* ───────────────── Showcase: servants, history, gallery ───────────────── */
+
+const publication = () => text("status", { enum: ["draft", "published", "archived"] }).notNull().default("draft");
+const showcaseColumns = () => ({
+  sortOrder: integer("sort_order").notNull().default(0),
+  featured: boolean("featured").notNull().default(false),
+  status: publication(),
+  /** Placeholder text or photo from the seed, labelled as a sample wherever it appears. */
+  isSample: boolean("is_sample").notNull().default(false),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Honours a servant of the church. A display record: never a login, never created automatically. */
+export const servantProfile = pgTable(
+  "servant_profile",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    nameAm: text("name_am"),
+    photo: text("photo"),
+    role: text("role").notNull(),
+    roleAm: text("role_am"),
+    departmentId: uuid("department_id").references(() => serviceDepartment.id, { onDelete: "set null" }),
+    standing: text("standing", { enum: ["current", "former", "memorial"] }).notNull().default("current"),
+    startYear: integer("start_year"),
+    endYear: integer("end_year"),
+    bioAm: text("bio_am"),
+    bioEn: text("bio_en"),
+    quoteAm: text("quote_am"),
+    quoteEn: text("quote_en"),
+    consent: boolean("consent").notNull().default(false),
+    consentNote: text("consent_note"),
+    linkedUserId: text("linked_user_id").references(() => user.id, { onDelete: "set null" }),
+    ...showcaseColumns(),
+  },
+  (t) => [
+    index("servant_profile_status_idx").on(t.status, t.sortOrder),
+    check("servant_profile_consent", sql`${t.status} <> 'published' or ${t.consent}`),
+  ],
+);
+
+export const historyEvent = pgTable(
+  "history_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    titleAm: text("title_am"),
+    titleEn: text("title_en"),
+    /** As the church tells it, e.g. "1985 ዓ.ም." or "Meskerem 17, 1990". */
+    dateLabel: text("date_label").notNull(),
+    /** The same for English pages; without it dateLabel is shown. */
+    dateLabelEn: text("date_label_en"),
+    /** Gregorian year, for the order of the timeline. */
+    year: integer("year").notNull(),
+    descriptionAm: text("description_am"),
+    descriptionEn: text("description_en"),
+    category: text("category", { enum: ["founding", "milestone", "building", "program", "feast", "other"] }).notNull().default("milestone"),
+    photo: text("photo"),
+    ...showcaseColumns(),
+  },
+  (t) => [
+    index("history_event_status_idx").on(t.status, t.year),
+    check("history_event_title", sql`${t.titleAm} is not null or ${t.titleEn} is not null`),
+  ],
+);
+
+export const galleryAlbum = pgTable(
+  "gallery_album",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    titleAm: text("title_am"),
+    titleEn: text("title_en"),
+    descriptionAm: text("description_am"),
+    descriptionEn: text("description_en"),
+    eventDate: date("event_date"),
+    category: text("category", { enum: ["service", "feast", "class", "hymn", "abinet", "department", "historical", "other"] }).notNull().default("other"),
+    departmentId: uuid("department_id").references(() => serviceDepartment.id, { onDelete: "set null" }),
+    ...showcaseColumns(),
+  },
+  (t) => [
+    index("gallery_album_status_idx").on(t.status, t.sortOrder),
+    check("gallery_album_title", sql`${t.titleAm} is not null or ${t.titleEn} is not null`),
+  ],
+);
+
+export const galleryPhoto = pgTable(
+  "gallery_photo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => galleryAlbum.id, { onDelete: "cascade" }),
+    historyEventId: uuid("history_event_id").references(() => historyEvent.id, { onDelete: "set null" }),
+    servantId: uuid("servant_id").references(() => servantProfile.id, { onDelete: "set null" }),
+    image: text("image").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    captionAm: text("caption_am"),
+    captionEn: text("caption_en"),
+    altAm: text("alt_am"),
+    altEn: text("alt_en"),
+    takenOn: date("taken_on"),
+    consent: boolean("consent").notNull().default(false),
+    /** An identifiable child is in the photo: guardian consent is needed as well. */
+    showsMinor: boolean("shows_minor").notNull().default(false),
+    guardianConsent: boolean("guardian_consent").notNull().default(false),
+    uploadedBy: text("uploaded_by").references(() => user.id, { onDelete: "set null" }),
+    ...showcaseColumns(),
+  },
+  (t) => [
+    index("gallery_photo_album_idx").on(t.albumId, t.sortOrder),
+    check("gallery_photo_consent", sql`${t.status} <> 'published' or (${t.consent} and (not ${t.showsMinor} or ${t.guardianConsent}))`),
+  ],
 );
 
 /* ─────────────────────────────── Audit ─────────────────────────────── */

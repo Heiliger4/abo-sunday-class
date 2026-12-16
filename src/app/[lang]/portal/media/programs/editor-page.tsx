@@ -35,7 +35,7 @@ export async function ProgramEditorPage({ id }: { id?: string }) {
         action={saveProgramAction}
         values={values}
         editHref={p("/media/programs/")}
-        labels={{ ...t.programs, title: t.blog.titleLabel, save: t.common.save }}
+        labels={{ ...t.programs, title: t.blog.titleLabel, save: t.common.save, english: t.common.english, amharic: t.common.amharic }}
       />
     </>
   );

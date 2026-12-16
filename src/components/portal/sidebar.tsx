@@ -3,6 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Award,
+  ArrowUpCircle,
+  CalendarDays,
+  HandHeart,
+  Images,
+  Music,
+  ScrollText,
   BarChart3,
   BookOpen,
   CalendarCheck,
@@ -48,6 +54,12 @@ const ICONS: Record<string, LucideIcon> = {
   pen: NotebookPen,
   program: ListOrdered,
   tags: Tags,
+  calendar: CalendarDays,
+  music: Music,
+  abinet: ScrollText,
+  service: HandHeart,
+  heart: Images,
+  promotion: ArrowUpCircle,
 };
 
 export function SidebarNav({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => void }) {

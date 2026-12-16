@@ -10,3 +10,6 @@ export function toGeez(n: number): string {
   if (hi === 0) return pair(lo);
   return (hi === 1 ? "" : pair(hi)) + "፻" + pair(lo);
 }
+
+/** Ge'ez numerals on Amharic pages, ordinary ones on English pages. */
+export const numeral = (locale: "en" | "am", n: number) => (locale === "am" ? toGeez(n) : String(n));

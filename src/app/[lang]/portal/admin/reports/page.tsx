@@ -7,9 +7,10 @@ import { pick } from "@/i18n";
 import { coursesForTeacher, getCurrentYear } from "@/lib/access";
 import { attendanceTrend, scoreBins, shortLevel } from "@/lib/chart-data";
 import { portalPage } from "@/lib/page";
+import { isCourseAdmin } from "@/lib/permissions";
 
 export default async function ReportsPage() {
-  const { t, locale, user } = await portalPage(["admin"]);
+  const { t, locale, user } = await portalPage(isCourseAdmin);
   const year = await getCurrentYear();
   const courses = await coursesForTeacher(user);
   const courseIds = courses.map((c) => c.id);
@@ -22,7 +23,7 @@ export default async function ReportsPage() {
           .select({ name: schema.level.name, nameAm: schema.level.nameAm, n: count(schema.enrollment.id) })
           .from(schema.level)
           .leftJoin(schema.section, and(eq(schema.section.levelId, schema.level.id), eq(schema.section.academicYearId, year.id)))
-          .leftJoin(schema.enrollment, eq(schema.enrollment.sectionId, schema.section.id))
+          .leftJoin(schema.enrollment, and(eq(schema.enrollment.sectionId, schema.section.id), eq(schema.enrollment.status, "active")))
           .groupBy(schema.level.id, schema.level.name, schema.level.nameAm, schema.level.sortOrder)
           .orderBy(schema.level.sortOrder)
       : [],
@@ -61,7 +62,7 @@ export default async function ReportsPage() {
       ? db
           .select({ sectionId: schema.enrollment.sectionId, n: count() })
           .from(schema.enrollment)
-          .where(inArray(schema.enrollment.sectionId, sectionIds))
+          .where(and(inArray(schema.enrollment.sectionId, sectionIds), eq(schema.enrollment.status, "active")))
           .groupBy(schema.enrollment.sectionId)
       : [],
     db
@@ -70,7 +71,7 @@ export default async function ReportsPage() {
       .leftJoin(schema.course, eq(schema.course.teacherId, schema.user.id))
       .where(eq(schema.user.role, "teacher"))
       .groupBy(schema.user.id, schema.user.name),
-    attendanceTrend(locale, since, null, 30),
+    attendanceTrend(locale, since, sectionIds, 30),
   ]);
 
   const sectionLabel = new Map(courses.map((c) => [c.sectionId, `${shortLevel(pick(locale, c.levelName, c.levelNameAm))} ${c.sectionName}`]));

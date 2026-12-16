@@ -9,10 +9,11 @@ import { db, schema } from "@/db";
 import { formatDateTime, toAddisInput } from "@/i18n";
 import { rosterForSection } from "@/lib/access";
 import { portalPage, requireTeachingCourse } from "@/lib/page";
+import { isCourseAdmin, isTeacher } from "@/lib/permissions";
 import { addQuestionAction, deleteQuestionAction, deleteQuizAction, saveQuizAction, toggleQuizAction } from "@/server/teacher";
 
 export default async function QuizEditor({ params }: PageProps<"/[lang]/portal/teacher/courses/[id]/quizzes/[qid]">) {
-  const { t, locale, user, p } = await portalPage(["teacher", "admin"]);
+  const { t, locale, user, p } = await portalPage((u) => isTeacher(u) || isCourseAdmin(u));
   const { id, qid } = await params;
   const course = await requireTeachingCourse(user, id);
   if (!/^[0-9a-f-]{36}$/i.test(qid)) notFound();

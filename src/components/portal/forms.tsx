@@ -74,8 +74,21 @@ export function ActionForm({
   silent?: boolean;
   encType?: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
+  const refused = useRef(false);
+  const [state, formAction] = useActionState(async (prev: ActionState | null, fd: FormData) => {
+    const res = await action(prev, fd);
+    refused.current = !res.ok;
+    return res;
+  }, null);
+  // React empties a form after its action, also when the server refused it.
+  // Then everything typed must stay, so people can correct it and try again.
+  useEffect(() => {
+    const form = ref.current;
+    const keep = (e: Event) => refused.current && e.preventDefault();
+    form?.addEventListener("reset", keep, true);
+    return () => form?.removeEventListener("reset", keep, true);
+  }, []);
   const seen = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!state?.ts || seen.current === state.ts) return;

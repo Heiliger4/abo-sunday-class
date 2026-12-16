@@ -1,33 +1,35 @@
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 import { SelectField, TextAreaField } from "@/components/portal/fields";
 import { ConfirmAction, FormDialog } from "@/components/portal/forms";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
+import { listTeachers } from "@/domain/people";
 import { pick } from "@/i18n";
 import { coursesForTeacher } from "@/lib/access";
 import { portalPage } from "@/lib/page";
+import { inScope, isCourseAdmin } from "@/lib/permissions";
 import { deleteCourseAction, saveCourseAction } from "@/server/admin";
 
 export default async function AdminCoursesPage() {
-  const { t, locale, user, p } = await portalPage(["admin"]);
+  const { t, locale, user, p } = await portalPage(isCourseAdmin);
   const [courses, sections, subjects, teachers] = await Promise.all([
     coursesForTeacher(user),
     db
-      .select({ id: schema.section.id, name: schema.section.name, level: schema.level.name, levelAm: schema.level.nameAm })
+      .select({ id: schema.section.id, name: schema.section.name, level: schema.level.name, levelAm: schema.level.nameAm, levelId: schema.section.levelId })
       .from(schema.section)
       .innerJoin(schema.level, eq(schema.level.id, schema.section.levelId))
       .innerJoin(schema.academicYear, eq(schema.academicYear.id, schema.section.academicYearId))
-      .where(eq(schema.academicYear.isCurrent, true))
+      .where(and(eq(schema.academicYear.isCurrent, true), isNull(schema.section.archivedAt)))
       .orderBy(asc(schema.level.sortOrder), asc(schema.section.name)),
     db.select().from(schema.subject).orderBy(asc(schema.subject.code)),
-    db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(eq(schema.user.role, "teacher")).orderBy(asc(schema.user.name)),
+    listTeachers(),
   ]);
-  const sectionOpts = sections.map((s) => ({ value: s.id, label: `${pick(locale, s.level, s.levelAm)} · ${s.name}` }));
+  const sectionOpts = sections.filter((s) => inScope(user.grants.course, s.levelId)).map((s) => ({ value: s.id, label: `${pick(locale, s.level, s.levelAm)} · ${s.name}` }));
   const subjectOpts = subjects.map((s) => ({ value: s.id, label: `${s.code} · ${pick(locale, s.name, s.nameAm)}` }));
-  const teacherOpts = teachers.map((x) => ({ value: x.id, label: x.name }));
+  const teacherOpts = teachers.map((x) => ({ value: x.id, label: pick(locale, x.name, x.nameAm) }));
   const form = (c?: (typeof courses)[number]) => (
     <>
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
@@ -65,7 +67,7 @@ export default async function AdminCoursesPage() {
                     <span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-xs font-semibold text-primary dark:text-gold">{c.subjectCode}</span>
                     <div>
                       <p className="font-medium">{pick(locale, c.subjectName, c.subjectNameAm)}</p>
-                      <p className="text-xs text-muted-foreground">{c.teacherName ?? <Pill tone="red">{t.academic.unassigned}</Pill>}</p>
+                      <p className="text-xs text-muted-foreground">{c.teacherName ? pick(locale, c.teacherName, c.teacherNameAm) : <Pill tone="red">{t.academic.unassigned}</Pill>}</p>
                     </div>
                   </div>
                   <div className="flex items-center">

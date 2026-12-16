@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { and, asc, count, desc, eq, inArray, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { isCurrent, untargeted } from "@/domain/audience";
 
 export type SiteSettings = {
   nameEn: string;
@@ -27,12 +28,18 @@ export type SiteSettings = {
   mapLng: string;
   /** One service per line: "Day | Time | English title | Amharic title". */
   schedule: string;
-  teachersCanPublish: boolean;
+  /** Promotion is suggested from these two marks (0 to 100). A person always decides. */
+  promotionMinResult: number;
+  promotionMinAttendance: number;
+  /** Refuse timetable clashes instead of warning about them. */
+  blockScheduleConflicts: boolean;
+  /** Servants, history and gallery are open to visitors without a login. */
+  showcasePublic: boolean;
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  nameEn: "Saris Abo Sunday School",
-  nameAm: "ሳሪስ አቦ ሰንበት ትምህርት ቤት",
+  nameEn: "Saris Abo Orthodox Tewahedo Church",
+  nameAm: "ሳሪስ አቦ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን",
   taglineEn: "Debre Genet Abune Gebre Menfes Kidus Church",
   taglineAm: "ደብረ ገነት አቡነ ገብረ መንፈስ ቅዱስ ቤተ ክርስቲያን",
   heroVideo: "VRoPpDB9JQg",
@@ -62,7 +69,10 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     "Friday | 5:30 PM | Bible study & youth fellowship | የመጽሐፍ ቅዱስ ጥናትና የወጣቶች ኅብረት",
     "Saturday | 2:00 PM | Ge'ez language class | የግእዝ ቋንቋ ትምህርት",
   ].join("\n"),
-  teachersCanPublish: true,
+  promotionMinResult: 50,
+  promotionMinAttendance: 70,
+  blockScheduleConflicts: false,
+  showcasePublic: true,
 };
 
 export const SITE_TAG = "site";
@@ -104,7 +114,7 @@ export async function getPublicAnnouncements(limit = 6) {
       createdAt: schema.announcement.createdAt,
     })
     .from(schema.announcement)
-    .where(eq(schema.announcement.audience, "public"))
+    .where(and(eq(schema.announcement.audience, "public"), untargeted(schema.announcement), isCurrent))
     .orderBy(desc(schema.announcement.pinned), desc(schema.announcement.createdAt))
     .limit(limit);
 }

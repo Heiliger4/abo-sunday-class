@@ -166,3 +166,13 @@ export function Pill({ children, tone = "muted" }: { children: ReactNode; tone?:
   };
   return <span className={cn("inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone])}>{children}</span>;
 }
+
+/** A labelled value. */
+export function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium break-words">{children || "-"}</dd>
+    </div>
+  );
+}

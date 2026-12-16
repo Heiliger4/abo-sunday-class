@@ -6,8 +6,9 @@ import { PageHeader, Panel, Pill } from "@/components/portal/ui";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db, schema } from "@/db";
-import { pick } from "@/i18n";
+import { pick, word } from "@/i18n";
 import { portalPage } from "@/lib/page";
+import { isFullCourseAdmin } from "@/lib/permissions";
 import { getSiteSettings } from "@/lib/site";
 import {
   deleteCategoryAction,
@@ -19,7 +20,7 @@ import {
 } from "@/server/admin";
 
 export default async function GradingPage() {
-  const { t, locale } = await portalPage(["admin"]);
+  const { t, locale, user } = await portalPage(isFullCourseAdmin);
   const [cats, scales, bands, settings] = await Promise.all([
     db.select().from(schema.assessmentCategory).orderBy(asc(schema.assessmentCategory.sortOrder)),
     db.select().from(schema.gradingScale).orderBy(desc(schema.gradingScale.isDefault), asc(schema.gradingScale.createdAt)),
@@ -31,8 +32,8 @@ export default async function GradingPage() {
     <>
       {c ? <input type="hidden" name="id" value={c.id} /> : null}
       <div className="grid grid-cols-2 gap-3">
-        <TextField label={`${t.common.name} (EN)`} name="name" defaultValue={c?.name} required />
-        <TextField label={`${t.common.name} (አማ)`} name="nameAm" defaultValue={c?.nameAm ?? ""} />
+        <TextField label={`${t.common.name} (${t.common.english})`} name="name" defaultValue={c?.name} required />
+        <TextField label={`${t.common.name} (${t.common.amharic})`} name="nameAm" defaultValue={c?.nameAm ?? ""} />
         <TextField label={t.grading.weight} name="weight" type="number" step="0.5" min={0} max={100} defaultValue={c ? Number(c.weight) : ""} required />
         <TextField label={t.grading.expected} name="expectedCount" type="number" min={0} defaultValue={c?.expectedCount ?? 1} required />
         <TextField label={t.grading.maxMarks} name="defaultMaxMarks" type="number" step="0.5" min={1} defaultValue={c ? Number(c.defaultMaxMarks) : 100} required />
@@ -164,7 +165,7 @@ export default async function GradingPage() {
                       .map((b) => (
                         <span key={b.id} className="rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-sm">
                           <strong className="font-heading text-base">{b.label}</strong> ≥ {Number(b.minPercent)}%
-                          {b.remark ? <span className="text-muted-foreground"> · {b.remark}</span> : null}
+                          {b.remark ? <span className="text-muted-foreground"> · {word(locale, b.remark)}</span> : null}
                         </span>
                       ))}
                   </div>
@@ -172,18 +173,20 @@ export default async function GradingPage() {
               ))}
             </div>
           </Panel>
-          <Panel title={t.grading.publication}>
-            <ActionForm action={saveSettingsAction} className="space-y-4">
-              <input type="hidden" name="__publication" value="1" />
-              <CheckboxField
-                label={t.grading.teachersCanPublish}
-                hint={t.grading.teachersCanPublishHelp}
-                name="teachersCanPublish"
-                defaultChecked={settings.teachersCanPublish}
-              />
-              <SubmitButton>{t.common.save}</SubmitButton>
-            </ActionForm>
-          </Panel>
+          {user.grants.main ? (
+            <Panel title={t.pillars.rules.title}>
+              <ActionForm action={saveSettingsAction} className="space-y-4">
+                <input type="hidden" name="__rules" value="1" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <TextField label={t.pillars.rules.minResult} name="promotionMinResult" type="number" min={0} max={100} required defaultValue={settings.promotionMinResult} />
+                  <TextField label={t.pillars.rules.minAttendance} name="promotionMinAttendance" type="number" min={0} max={100} required defaultValue={settings.promotionMinAttendance} />
+                </div>
+                <CheckboxField label={t.pillars.rules.blockConflicts} hint={t.pillars.rules.blockConflictsHint} name="blockScheduleConflicts" defaultChecked={settings.blockScheduleConflicts} />
+                <CheckboxField label={t.pillars.rules.showcasePublic} hint={t.pillars.rules.showcasePublicHint} name="showcasePublic" defaultChecked={settings.showcasePublic} />
+                <SubmitButton>{t.common.save}</SubmitButton>
+              </ActionForm>
+            </Panel>
+          ) : null}
         </div>
       </div>
     </>

@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { getDictionary, lp } from "@/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { getSiteSettings, siteCoords } from "@/lib/site";
-import { toGeez } from "@/lib/geez";
+import { numeral } from "@/lib/geez";
 import { SignInForm } from "./sign-in-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,7 +57,7 @@ export default async function SignInPage() {
             {t.signIn.inPersonSteps.map((step, i) => (
               <li key={step} className="flex items-center gap-4 rounded-lg border border-white/10 bg-white/[0.04] p-3 backdrop-blur-sm">
                 <span className="grid size-10 shrink-0 place-items-center rounded-md bg-gold/15 font-heading text-xl text-gold ring-1 ring-gold/40">
-                  {toGeez(i + 1)}
+                  {numeral(locale, i + 1)}
                 </span>
                 <span className="text-white/90">{step}</span>
               </li>

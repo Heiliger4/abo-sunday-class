@@ -1,18 +1,18 @@
 "use server";
 
-import { and, desc, eq, max, sql } from "drizzle-orm";
+import { and, eq, isNotNull, max } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { defineAction, UserError, zs } from "@/lib/actions";
-import { assertCanTakeAttendance, assertCanTeach, rosterForSection } from "@/lib/access";
+import { assertCanTeach, rosterForSection } from "@/lib/access";
+import { isCourseAdmin, isTeacher, type Actor } from "@/lib/permissions";
+import { assertCourseOpen, publishResults, saveCourseWeights } from "@/domain/results";
 import { audit } from "@/lib/audit";
-import { upsertMark } from "@/lib/marks";
-import { computeResults } from "@/lib/grading";
-import { getSiteSettings } from "@/lib/site";
+import { assessmentState, upsertMark } from "@/lib/marks";
 import { deleteUpload, saveUpload, UploadError } from "@/lib/storage";
 import { parseYouTubeId } from "@/lib/youtube";
 
-const STAFF = { roles: ["admin" as const, "teacher" as const] };
+const STAFF = { roles: (u: Actor) => isTeacher(u) || isCourseAdmin(u) };
 
 function uploadMessage(e: unknown) {
   if (e instanceof UploadError) {
@@ -154,13 +154,22 @@ export const gradeSubmissionAction = defineAction(
       studentId: z.string().min(1),
       score: zs.optNum(0, 1000),
       feedback: zs.optText(5000),
+      reason: zs.optText(500),
     }),
   },
-  async ({ assignmentId, studentId, score, feedback }, { user, t }) => {
+  async ({ assignmentId, studentId, score, feedback, reason }, { user, t }) => {
     const [a] = await db.select().from(schema.assignment).where(eq(schema.assignment.id, assignmentId));
     if (!a) throw new UserError(t.common.error);
     await assertCanTeach(user, a.courseId);
     if (score !== null && score > Number(a.maxScore)) throw new UserError(`≤ ${a.maxScore}`);
+    // The gradebook first: if it refuses (published, year closed), the submission stays as it was.
+    if (a.assessmentId && score !== null) {
+      const [as] = await db.select().from(schema.assessment).where(eq(schema.assessment.id, a.assessmentId));
+      if (as) {
+        const scaled = Math.round((score / Number(a.maxScore)) * Number(as.maxMarks) * 100) / 100;
+        await upsertMark(user, as.id, studentId, scaled, "assignment", reason);
+      }
+    }
     const [existing] = await db
       .select()
       .from(schema.submission)
@@ -172,21 +181,13 @@ export const gradeSubmissionAction = defineAction(
     };
     if (existing) await db.update(schema.submission).set(values).where(eq(schema.submission.id, existing.id));
     else await db.insert(schema.submission).values({ assignmentId, studentId, ...values });
-
-    if (a.assessmentId && score !== null) {
-      const [as] = await db.select().from(schema.assessment).where(eq(schema.assessment.id, a.assessmentId));
-      if (as) {
-        const scaled = Math.round((score / Number(a.maxScore)) * Number(as.maxMarks) * 100) / 100;
-        await upsertMark(user.id, as.id, studentId, scaled, "assignment");
-      }
-    }
     await audit({
       actorId: user.id,
       action: "submission.grade",
       entity: "submission",
       entityId: existing?.id ?? null,
       before: existing ? { score: existing.score } : null,
-      after: { score, assignmentId, studentId },
+      after: { score, assignmentId, studentId, ...(reason ? { reason } : {}) },
     });
   },
 );
@@ -343,14 +344,17 @@ export const deleteAssessmentAction = defineAction({ ...STAFF, schema: z.object(
   const [a] = await db.select().from(schema.assessment).where(eq(schema.assessment.id, id));
   if (!a) return;
   await assertCanTeach(user, a.courseId);
-  const marks = await db.select().from(schema.mark).where(eq(schema.mark.assessmentId, id));
+  await assertCourseOpen(user, a.courseId);
+  // Marks are records: a column that has any cannot be deleted.
+  const marks = await db.select().from(schema.mark).where(and(eq(schema.mark.assessmentId, id), isNotNull(schema.mark.score)));
+  if (marks.length) throw new UserError("hasHistory");
   await db.delete(schema.assessment).where(eq(schema.assessment.id, id));
-  await audit({ actorId: user.id, action: "assessment.delete", entity: "assessment", entityId: id, before: { ...a, marks } });
+  await audit({ actorId: user.id, action: "assessment.delete", entity: "assessment", entityId: id, before: a });
 });
 
 /** Bulk save of the gradebook grid. Inputs are named m:<assessmentId>:<studentId>. */
 export const saveMarksAction = defineAction(
-  { ...STAFF, schema: z.object({ courseId: zs.id, termId: zs.id }).catchall(z.unknown()) },
+  { ...STAFF, schema: z.object({ courseId: zs.id, termId: zs.id, reason: zs.optText(500) }).catchall(z.unknown()) },
   async (input, { user, t }) => {
     const course = await assertCanTeach(user, input.courseId);
     const assessments = await db
@@ -359,7 +363,7 @@ export const saveMarksAction = defineAction(
       .where(and(eq(schema.assessment.courseId, input.courseId), eq(schema.assessment.termId, input.termId)));
     const byId = new Map(assessments.map((a) => [a.id, a]));
     const roster = new Set((await rosterForSection(course.sectionId)).map((s) => s.id));
-    let changed = 0;
+    const edits: { aId: string; sId: string; score: number | null }[] = [];
     for (const [key, raw] of Object.entries(input)) {
       if (!key.startsWith("m:")) continue;
       const [, aId, sId] = key.split(":");
@@ -368,76 +372,37 @@ export const saveMarksAction = defineAction(
       const str = String(raw ?? "").trim();
       const score = str === "" ? null : Number(str);
       if (score !== null && (!Number.isFinite(score) || score < 0 || score > Number(a.maxMarks))) {
-        throw new UserError(`${a.name}: 0 – ${Number(a.maxMarks)}`);
+        throw new UserError("markRange", { name: a.name, max: Number(a.maxMarks) });
       }
-      if (await upsertMark(user.id, aId, sId, score, "gradebook")) changed++;
+      edits.push({ aId, sId, score });
     }
+    // All or nothing: a refused mark must not leave half a gradebook saved.
+    const changed = await db.transaction(async (tx) => {
+      const state = new Map<string, Awaited<ReturnType<typeof assessmentState>>>();
+      let n = 0;
+      for (const e of edits) {
+        if (!state.has(e.aId)) state.set(e.aId, await assessmentState(e.aId, tx));
+        if (await upsertMark(user, e.aId, e.sId, e.score, "gradebook", input.reason, tx, state.get(e.aId))) n++;
+      }
+      return n;
+    });
     return { message: `${t.common.saved} (${changed})` };
   },
 );
 
-/** Freeze the computed results into a versioned, immutable snapshot that students can see. */
+/** Freeze the computed results into a versioned snapshot that students can see. Course admins only. */
 export const publishGradesAction = defineAction(
-  { ...STAFF, schema: z.object({ courseId: zs.id, termId: zs.id }) },
-  async ({ courseId, termId }, { user, t }) => {
-    const course = await assertCanTeach(user, courseId);
-    if (user.role !== "admin") {
-      const s = await getSiteSettings();
-      if (!s.teachersCanPublish) throw new UserError(t.common.forbidden);
-    }
-    const roster = await rosterForSection(course.sectionId);
-    const { rules, rows } = await computeResults(courseId, termId, roster.map((r) => ({ id: r.id, name: r.name })));
-    const [last] = await db
-      .select({ version: schema.gradePublication.version })
-      .from(schema.gradePublication)
-      .where(and(eq(schema.gradePublication.courseId, courseId), eq(schema.gradePublication.termId, termId)))
-      .orderBy(desc(schema.gradePublication.version))
-      .limit(1);
-    const version = (last?.version ?? 0) + 1;
-    await db.transaction(async (tx) => {
-      await tx
-        .update(schema.gradePublication)
-        .set({ isCurrent: false })
-        .where(and(eq(schema.gradePublication.courseId, courseId), eq(schema.gradePublication.termId, termId)));
-      await tx.insert(schema.gradePublication).values({ courseId, termId, version, isCurrent: true, rules, rows, publishedBy: user.id });
-    });
-    await audit({ actorId: user.id, action: "grades.publish", entity: "course", entityId: courseId, after: { termId, version, students: rows.length } });
+  { roles: isCourseAdmin, schema: z.object({ courseId: zs.id, termId: zs.id }) },
+  async ({ courseId, termId }, { user }) => {
+    await publishResults(user, courseId, termId);
   },
 );
 
-/* ─────────────────────────────── Attendance ─────────────────────────────── */
-
-export const saveAttendanceAction = defineAction(
-  { ...STAFF, schema: z.object({ sectionId: zs.id, date: zs.date }).catchall(z.unknown()) },
-  async (input, { user }) => {
-    await assertCanTakeAttendance(user, input.sectionId);
-    const roster = new Set((await rosterForSection(input.sectionId)).map((s) => s.id));
-    const rows: { studentId: string; status: "present" | "absent" | "late" | "excused"; note: string | null }[] = [];
-    for (const [k, v] of Object.entries(input)) {
-      if (!k.startsWith("s:")) continue;
-      const sid = k.slice(2);
-      if (!roster.has(sid)) continue;
-      const status = String(v);
-      if (!["present", "absent", "late", "excused"].includes(status)) continue;
-      const note = String(input[`n:${sid}`] ?? "").trim().slice(0, 300) || null;
-      rows.push({ studentId: sid, status: status as (typeof rows)[number]["status"], note });
-    }
-    if (!rows.length) return;
-    await db
-      .insert(schema.attendance)
-      .values(rows.map((r) => ({ ...r, sectionId: input.sectionId, date: input.date, recordedBy: user.id })))
-      .onConflictDoUpdate({
-        target: [schema.attendance.sectionId, schema.attendance.date, schema.attendance.studentId],
-        set: {
-          status: sqlExcluded("status"),
-          note: sqlExcluded("note"),
-          recordedBy: user.id,
-        },
-      });
-    await audit({ actorId: user.id, action: "attendance.save", entity: "section", entityId: input.sectionId, after: { date: input.date, count: rows.length } });
+/** Inputs are named w:<categoryId>. */
+export const saveCourseWeightsAction = defineAction(
+  { ...STAFF, schema: z.object({ courseId: zs.id }).catchall(z.unknown()) },
+  async ({ courseId, ...input }, { user }) => {
+    const weights = Object.fromEntries(Object.entries(input).flatMap(([k, v]) => (k.startsWith("w:") ? [[k.slice(2), Number(v || 0)]] : [])));
+    await saveCourseWeights(user, courseId, weights);
   },
 );
-
-function sqlExcluded(col: string) {
-  return sql.raw(`excluded.${col}`);
-}

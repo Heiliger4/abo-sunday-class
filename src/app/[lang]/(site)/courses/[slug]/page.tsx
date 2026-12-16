@@ -92,7 +92,7 @@ async function CourseContent({ params }: { params: PageProps<"/[lang]/courses/[s
         inLanguage: locale,
         isAccessibleForFree: true,
         ...(courseImage(course, lessons) ? { image: courseImage(course, lessons) } : {}),
-        provider: { "@type": "EducationalOrganization", "@id": `${SITE_URL}/#sundayschool`, name: "Saris Abo Sunday School", url: SITE_URL },
+        provider: { "@type": "EducationalOrganization", "@id": `${SITE_URL}/#sundayschool`, name: "Saris Abo Orthodox Tewahedo Church", url: SITE_URL },
         ...(course.instructor ? { instructor: { "@type": "Person", name: course.instructor } } : {}),
         hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", courseWorkload: `PT${Math.max(1, lessons.length) * 15}M` },
         offers: { "@type": "Offer", price: 0, priceCurrency: "ETB", category: "Free" },

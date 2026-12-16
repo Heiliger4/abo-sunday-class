@@ -21,7 +21,7 @@ export function AttendanceGrid({
   students: { id: string; name: string }[];
   initial: Record<string, Status>;
   notes: Record<string, string>;
-  labels: Record<Status, string> & { markAll: string; note: string };
+  labels: Record<Status, string> & { markAll: string; note: string; unmarked: string };
 }) {
   const [state, setState] = useState<Record<string, Status | undefined>>(initial);
   const counts = ORDER.map((s) => Object.values(state).filter((v) => v === s).length);
@@ -34,11 +34,14 @@ export function AttendanceGrid({
               {labels[s]}: <strong className="tabular-nums">{counts[i]}</strong>
             </span>
           ))}
+          {students.length > counts.reduce((a, b) => a + b, 0) ? (
+            <span className="rounded-md bg-gold/20 px-2.5 py-1 font-medium">{labels.unmarked.replace("{n}", String(students.length - counts.reduce((a, b) => a + b, 0)))}</span>
+          ) : null}
         </div>
         <button
           type="button"
           onClick={() => setState(Object.fromEntries(students.map((s) => [s.id, "present" as Status])))}
-          className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm hover:bg-muted"
+          className="inline-flex items-center gap-1.5 rounded-md border px-3 py-2.5 text-sm font-medium hover:bg-muted sm:py-1.5"
         >
           <CheckCheck className="size-4" /> {labels.markAll}
         </button>
@@ -48,7 +51,7 @@ export function AttendanceGrid({
           <li key={st.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
             <span className="w-6 text-right text-xs text-muted-foreground">{i + 1}</span>
             <span className="min-w-40 flex-1 font-medium">{st.name}</span>
-            <div className="flex gap-1" role="radiogroup" aria-label={st.name}>
+            <div className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto" role="radiogroup" aria-label={st.name}>
               {ORDER.map((s) => (
                 <label key={s} className="cursor-pointer">
                   <input
@@ -61,7 +64,7 @@ export function AttendanceGrid({
                   />
                   <span
                     className={cn(
-                      "inline-flex h-8 items-center rounded-md border border-border px-2.5 text-xs font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:bg-muted",
+                      "inline-flex h-11 items-center justify-center rounded-md border border-border px-2 text-xs w-full sm:h-9 sm:px-2.5 font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring hover:bg-muted",
                       TONE[s],
                     )}
                   >
@@ -74,6 +77,7 @@ export function AttendanceGrid({
               name={`n:${st.id}`}
               defaultValue={notes[st.id] ?? ""}
               placeholder={labels.note}
+              aria-label={`${st.name}: ${labels.note}`}
               className="h-8 w-full rounded-md border border-input bg-transparent px-2 text-sm sm:w-48"
             />
           </li>

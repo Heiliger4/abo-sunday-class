@@ -3,7 +3,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, Expand, Pause, Play, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { toGeez } from "@/lib/geez";
+import { numeral } from "@/lib/geez";
 import { cn } from "@/lib/utils";
 
 export type BoardPhoto = {
@@ -46,7 +46,8 @@ const INTERVAL_MS = 9000;
  * stops while a photo is hovered, focused, touched or open, and the button
  * stops it for good.
  */
-export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels: Labels }) {
+export function GalleryBoard({ photos, labels, locale }: { photos: BoardPhoto[]; labels: Labels; locale: "en" | "am" }) {
+  const num = (n: number) => numeral(locale, n);
   const n = photos.length;
   const base = n * 1000; // lets "previous" go back a long way without negative indices
   const [head, setHead] = useState(base + INITIAL); // one past the newest card
@@ -133,13 +134,13 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
           <div className="slate-stripes h-7" />
           <div className="grid grid-cols-3 divide-x divide-white/15 border-t border-white/15 font-mono text-[11px] tracking-[0.2em] text-white/70 uppercase">
             <div className="px-3 py-2">
-              {labels.scene} <span className="text-gold">፫</span>
+              {labels.scene} <span className="text-gold">{num(3)}</span>
             </div>
             <div className="px-3 py-2">
               {labels.take} <span className="text-gold tabular-nums">{take}</span>
             </div>
             <div className="px-3 py-2">
-              {labels.roll} <span className="text-gold">{toGeez(Math.floor((take - 1) / n) + 1)}</span>
+              {labels.roll} <span className="text-gold">{num(Math.floor((take - 1) / n) + 1)}</span>
             </div>
           </div>
           <p className="truncate border-t border-white/15 px-3 py-2 font-heading text-lg text-white/90 italic">{labels.title}</p>
@@ -218,7 +219,7 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
                       <span className="line-clamp-1 font-heading text-base text-[oklch(0.3_0.02_50)] italic sm:text-lg">
                         {photo.caption}
                       </span>
-                      <span className="shrink-0 font-heading text-sm text-[oklch(0.55_0.08_70)]">{toGeez((((i % n) + n) % n) + 1)}</span>
+                      <span className="shrink-0 font-heading text-sm text-[oklch(0.55_0.08_70)]">{num((((i % n) + n) % n) + 1)}</span>
                     </figcaption>
                   </button>
                 </figure>
@@ -247,7 +248,7 @@ export function GalleryBoard({ photos, labels }: { photos: BoardPhoto[]; labels:
         </button>
       </div>
       <p className="sr-only" aria-live={running ? "off" : "polite"}>
-        {labels.photo} {toGeez((((head - 1) % n) + n) % n + 1)}: {newest.caption}
+        {labels.photo} {num((((head - 1) % n) + n) % n + 1)}: {newest.caption}
       </p>
 
       {/* Lightbox */}

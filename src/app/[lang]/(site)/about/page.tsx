@@ -7,7 +7,7 @@ import { AngelDivider } from "@/components/site/angel-divider";
 import { PageHero } from "@/components/site/page-hero";
 import { getDictionary, lp } from "@/i18n";
 import { COMMANDMENTS } from "@/lib/commandments";
-import { toGeez } from "@/lib/geez";
+import { numeral } from "@/lib/geez";
 import { getLocale } from "@/lib/i18n-server";
 import { jsonLd, pageSeo } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site";
@@ -48,7 +48,7 @@ export default async function AboutPage() {
       <PageHero eyebrow={t.about.eyebrow} title={t.about.title} subtitle={locale === "am" ? s.taglineAm || s.taglineEn : s.taglineEn} />
 
       {/* Story */}
-      <section className="bg-parchment relative overflow-hidden py-24 sm:py-32">
+      <section className="bg-parchment relative overflow-hidden py-16 sm:py-32">
         <div className="mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
           <div data-reveal="left">
             <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.25em] text-primary uppercase dark:text-gold">
@@ -87,7 +87,7 @@ export default async function AboutPage() {
       <AngelDivider band={2} />
 
       {/* The Ten Commandments */}
-      <section id="commandments" className="relative isolate scroll-mt-20 overflow-hidden bg-[oklch(0.12_0.012_60)] py-24 text-white sm:py-32">
+      <section id="commandments" className="relative isolate scroll-mt-20 overflow-hidden bg-[oklch(0.12_0.012_60)] py-16 text-white sm:py-32">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,oklch(0.3_0.06_75/0.35),transparent_65%)]" aria-hidden />
         <EthiopianCross
           className="commandments-cross pointer-events-none absolute top-1/2 left-1/2 -z-10 size-[min(52rem,120vw)] -translate-x-1/2 -translate-y-1/2 text-gold/[0.13]"
@@ -97,17 +97,16 @@ export default async function AboutPage() {
           <div className="rounded-sm border border-gold/45 p-6 shadow-[inset_0_0_0_6px_oklch(0.12_0.012_60),inset_0_0_0_7px_color-mix(in_oklch,var(--gold)_25%,transparent)] sm:p-12">
             <header className="text-center" data-reveal>
               <p className="text-xs font-semibold tracking-[0.3em] text-gold/80 uppercase">{t.about.commandmentsEyebrow}</p>
-              <h2 lang="am" className="gold-glow mt-4 font-heading text-5xl font-bold text-gold sm:text-7xl">
-                አሥርቱ ትእዛዛት
+              <h2 className="gold-glow mt-4 font-heading text-5xl font-bold text-gold sm:text-7xl">
+                {t.about.commandmentsTitle}
               </h2>
-              {locale !== "am" ? <p className="mt-3 font-heading text-2xl text-white/80 italic">{t.about.commandmentsTitle}</p> : null}
               <p className="mx-auto mt-6 max-w-2xl leading-relaxed text-white/65">{t.about.commandmentsIntro}</p>
             </header>
             <ol className="mt-14 grid gap-x-12 gap-y-8 md:grid-cols-2">
               {COMMANDMENTS.map((c, i) => (
                 <li key={c.am} className="flex gap-5" data-reveal style={{ "--d": (i % 2) * 90 } as React.CSSProperties}>
                   <span className="gold-glow w-10 shrink-0 text-center font-heading text-4xl leading-none font-bold text-gold" aria-hidden>
-                    {toGeez(i + 1)}
+                    {numeral(locale, i + 1)}
                   </span>
                   <div className="border-b border-gold/15 pb-6">
                     <p lang="am" className="font-heading text-2xl leading-snug text-[oklch(0.86_0.11_85)]">
@@ -124,7 +123,7 @@ export default async function AboutPage() {
       </section>
 
       {/* Sacred art */}
-      <section className="relative overflow-hidden py-24 sm:py-32">
+      <section className="relative overflow-hidden py-16 sm:py-32">
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:px-8">
           <figure className="relative" data-reveal="left">
             <div className="relative aspect-[1400/1156] overflow-hidden rounded-xl bg-night shadow-2xl ring-1 ring-gold/30">

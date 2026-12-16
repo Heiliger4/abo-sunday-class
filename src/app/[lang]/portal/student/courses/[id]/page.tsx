@@ -48,7 +48,7 @@ export default async function StudentCourse({ params }: PageProps<"/[lang]/porta
       <PageHeader
         back={{ href: p("/student/courses"), label: t.student.myCourses }}
         title={pick(locale, course.subjectName, course.subjectNameAm)}
-        subtitle={`${pick(locale, course.levelName, course.levelNameAm)} · ${course.sectionName}${course.teacherName ? ` · ${t.student.teacher}: ${course.teacherName}` : ""}`}
+        subtitle={`${pick(locale, course.levelName, course.levelNameAm)} · ${course.sectionName}${course.teacherName ? ` · ${t.student.teacher}: ${pick(locale, course.teacherName, course.teacherNameAm)}` : ""}`}
       />
 
       {news.length ? (

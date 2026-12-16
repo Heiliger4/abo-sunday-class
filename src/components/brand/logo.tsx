@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { EthiopianCross } from "./ethiopian-cross";
 import { cn } from "@/lib/utils";
 
 export function Logo({
@@ -16,17 +16,17 @@ export function Logo({
   light?: boolean;
 }) {
   return (
-    <Link href={href} className={cn("group flex items-center gap-3", className)}>
+    <Link href={href} className={cn("group flex items-center gap-2.5 sm:gap-3", className)}>
       <span
         className={cn(
-          "relative grid size-11 shrink-0 place-items-center rounded-full ring-1 transition-transform duration-500 group-hover:rotate-45",
+          "relative grid size-11 shrink-0 place-items-center rounded-full ring-1",
           light ? "bg-white/10 text-gold ring-gold/40 backdrop-blur" : "bg-primary/8 text-gold ring-gold/40",
         )}
       >
-        <EthiopianCross className="size-8" strokeWidth={3} />
+        <Image src="/images/holy-crosses/mark.webp" alt="" width={88} height={88} className="size-9" />
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className={cn("truncate font-heading text-base font-semibold sm:text-lg", light ? "text-white" : "text-foreground")}>
+        <span className={cn("line-clamp-2 font-heading text-[0.95rem] leading-[1.15] font-semibold text-balance sm:text-lg sm:leading-tight", light ? "text-white" : "text-foreground")}>
           {name}
         </span>
         {tagline ? (

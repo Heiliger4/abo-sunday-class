@@ -4,6 +4,10 @@ import { headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { auth, type Role } from "./auth";
 import { lp, type Locale } from "@/i18n";
+import { ActionError } from "./errors";
+import { loadGrants, type Actor, type Grants } from "./permissions";
+
+export { ActionError };
 
 export type CurrentUser = {
   id: string;
@@ -12,7 +16,18 @@ export type CurrentUser = {
   username: string | null;
   role: Role;
   mustChangePassword: boolean;
+  grants: Grants;
 };
+
+/** Who may open a page or run an action: a list of main roles, or a question about the user. */
+export type Gate = Role[] | ((user: Actor) => boolean);
+
+export function passes(user: CurrentUser, gate?: Gate) {
+  if (!gate) return true;
+  if (typeof gate === "function") return gate(user);
+  // A student or an admin with a teacher profile is a teacher too.
+  return gate.includes(user.role) || (gate.includes("teacher") && user.grants.teaches);
+}
 
 /** Reads and validates the session once per request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -23,31 +38,31 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     nameAm?: string | null;
     mustChangePassword?: boolean;
   };
+  const role = (u.role as Role) ?? "student";
   return {
     id: u.id,
     name: u.name,
     nameAm: u.nameAm ?? null,
     username: u.username ?? null,
-    role: (u.role as Role) ?? "student",
+    role,
     mustChangePassword: Boolean(u.mustChangePassword),
+    grants: await loadGrants(u.id, role),
   };
 });
 
 /** For pages: redirect to sign-in if anonymous, 403 if the role does not match. */
-export async function requireUser(locale: Locale, roles?: Role[]): Promise<CurrentUser> {
+export async function requireUser(locale: Locale, gate?: Gate): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect(lp(locale, "/sign-in"));
-  if (roles && !roles.includes(user.role)) forbidden();
+  if (!passes(user, gate)) forbidden();
   return user;
 }
 
-export class ActionError extends Error {}
-
 /** For Server Actions / Route Handlers: throws instead of redirecting. */
-export async function requireActionUser(roles?: Role[]): Promise<CurrentUser> {
+export async function requireActionUser(gate?: Gate): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) throw new ActionError("unauthorized");
-  if (roles && !roles.includes(user.role)) throw new ActionError("forbidden");
+  if (!passes(user, gate)) throw new ActionError("forbidden");
   return user;
 }
 

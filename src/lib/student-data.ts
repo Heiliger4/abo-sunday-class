@@ -1,13 +1,16 @@
 import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { pillarSql } from "@/domain/schedule";
 import { coursesForStudent } from "./access";
 
 /** Everything below is scoped to the signed-in student's own enrollments and records. */
 export async function studentOverview(studentId: string) {
-  const courses = await coursesForStudent(studentId);
+  const [courses, allCourses] = await Promise.all([coursesForStudent(studentId), coursesForStudent(studentId, true)]);
   const ids = courses.map((c) => c.id);
-  const [assignments, subs, quizzes, attempts, pubs] = ids.length
+  // Results stay readable after a transfer or a promotion.
+  const everIds = allCourses.map((c) => c.id);
+  const [assignments, subs, quizzes, attempts, pubs] = everIds.length
     ? await Promise.all([
         db
           .select()
@@ -33,7 +36,7 @@ export async function studentOverview(studentId: string) {
           })
           .from(schema.gradePublication)
           .innerJoin(schema.term, eq(schema.term.id, schema.gradePublication.termId))
-          .where(and(inArray(schema.gradePublication.courseId, ids), eq(schema.gradePublication.isCurrent, true))),
+          .where(and(inArray(schema.gradePublication.courseId, everIds), eq(schema.gradePublication.isCurrent, true))),
       ])
     : [[], [], [], [], []];
   const subBy = new Map(subs.map((s) => [s.assignmentId, s]));
@@ -47,13 +50,14 @@ export async function studentOverview(studentId: string) {
       return mine ? { ...rest, mine } : null;
     })
     .filter((g): g is NonNullable<typeof g> => g !== null);
-  return { courses, assignments, subBy, quizzes, attemptBy, grades };
+  return { courses, allCourses, assignments, subBy, quizzes, attemptBy, grades };
 }
 
 export async function attendanceFor(studentId: string) {
   return db
-    .select({ date: schema.attendance.date, status: schema.attendance.status, note: schema.attendance.note })
+    .select({ date: schema.attendance.date, status: schema.attendance.status, note: schema.attendance.note, pillar: pillarSql })
     .from(schema.attendance)
+    .innerJoin(schema.activitySession, eq(schema.activitySession.id, schema.attendance.sessionId))
     .where(eq(schema.attendance.studentId, studentId))
     .orderBy(desc(schema.attendance.date));
 }

@@ -22,6 +22,8 @@ export type Step = {
 };
 
 type Labels = {
+  english: string;
+  amharic: string;
   date: string;
   title: string;
   note: string;
@@ -94,10 +96,10 @@ export function ProgramForm({
 
       <div className="grid gap-4 rounded-xl border border-border bg-card p-5 shadow-sm sm:grid-cols-[12rem_1fr_1fr]">
         <TextField label={labels.date} name="date" type="date" required defaultValue={values.date} />
-        <TextField label={`${labels.title} (EN)`} name="titleEn" required maxLength={200} defaultValue={values.titleEn} />
-        <TextField label={`${labels.title} (አማ)`} name="titleAm" maxLength={200} defaultValue={values.titleAm ?? ""} lang="am" />
-        <TextAreaField label={`${labels.note} (EN)`} name="noteEn" rows={2} defaultValue={values.noteEn ?? ""} hint={labels.noteHint} className="sm:col-span-3 lg:col-span-1" />
-        <TextAreaField label={`${labels.note} (አማ)`} name="noteAm" rows={2} defaultValue={values.noteAm ?? ""} lang="am" className="sm:col-span-3 lg:col-span-2" />
+        <TextField label={`${labels.title} (${labels.english})`} name="titleEn" required maxLength={200} defaultValue={values.titleEn} />
+        <TextField label={`${labels.title} (${labels.amharic})`} name="titleAm" maxLength={200} defaultValue={values.titleAm ?? ""} lang="am" />
+        <TextAreaField label={`${labels.note} (${labels.english})`} name="noteEn" rows={2} defaultValue={values.noteEn ?? ""} hint={labels.noteHint} className="sm:col-span-3 lg:col-span-1" />
+        <TextAreaField label={`${labels.note} (${labels.amharic})`} name="noteAm" rows={2} defaultValue={values.noteAm ?? ""} lang="am" className="sm:col-span-3 lg:col-span-2" />
       </div>
 
       <section>
@@ -120,11 +122,11 @@ export function ProgramForm({
                   <Input type="time" value={s.end ?? ""} onChange={(e) => update(i, { end: e.target.value })} />
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground">
-                  <span>{labels.stepTitle} (EN)</span>
+                  <span>{labels.stepTitle} (${labels.english})</span>
                   <Input value={s.titleEn} maxLength={200} onChange={(e) => update(i, { titleEn: e.target.value })} />
                 </label>
                 <label className="space-y-1 text-xs text-muted-foreground">
-                  <span>{labels.stepTitle} (አማ)</span>
+                  <span>{labels.stepTitle} (${labels.amharic})</span>
                   <Input lang="am" value={s.titleAm ?? ""} maxLength={200} onChange={(e) => update(i, { titleAm: e.target.value })} />
                 </label>
                 <div className="flex items-end gap-1">
@@ -140,13 +142,13 @@ export function ProgramForm({
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_14rem]">
-                <Textarea rows={2} placeholder={`${labels.details} (EN)`} value={s.detailsEn ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsEn: e.target.value })} aria-label={`${labels.details} (EN)`} />
-                <Textarea rows={2} lang="am" placeholder={`${labels.details} (አማ)`} value={s.detailsAm ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsAm: e.target.value })} aria-label={`${labels.details} (አማ)`} />
+                <Textarea rows={2} placeholder={`${labels.details} (${labels.english})`} value={s.detailsEn ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsEn: e.target.value })} aria-label={`${labels.details} (${labels.english})`} />
+                <Textarea rows={2} lang="am" placeholder={`${labels.details} (${labels.amharic})`} value={s.detailsAm ?? ""} maxLength={5000} onChange={(e) => update(i, { detailsAm: e.target.value })} aria-label={`${labels.details} (${labels.amharic})`} />
                 <Input placeholder={labels.leadLabel} value={s.lead ?? ""} maxLength={120} onChange={(e) => update(i, { lead: e.target.value })} aria-label={labels.leadLabel} />
               </div>
               <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                <Textarea rows={4} placeholder={`${labels.contentField} (EN)`} value={s.contentEn ?? ""} maxLength={20000} onChange={(e) => update(i, { contentEn: e.target.value })} aria-label={`${labels.contentField} (EN)`} className="max-h-96" />
-                <Textarea rows={4} lang="am" placeholder={`${labels.contentField} (አማ)`} value={s.contentAm ?? ""} maxLength={20000} onChange={(e) => update(i, { contentAm: e.target.value })} aria-label={`${labels.contentField} (አማ)`} className="max-h-96" />
+                <Textarea rows={4} placeholder={`${labels.contentField} (${labels.english})`} value={s.contentEn ?? ""} maxLength={20000} onChange={(e) => update(i, { contentEn: e.target.value })} aria-label={`${labels.contentField} (${labels.english})`} className="max-h-96" />
+                <Textarea rows={4} lang="am" placeholder={`${labels.contentField} (${labels.amharic})`} value={s.contentAm ?? ""} maxLength={20000} onChange={(e) => update(i, { contentAm: e.target.value })} aria-label={`${labels.contentField} (${labels.amharic})`} className="max-h-96" />
               </div>
               <StepImage url={s.image} labels={labels} onChange={(image) => update(i, { image })} />
             </li>

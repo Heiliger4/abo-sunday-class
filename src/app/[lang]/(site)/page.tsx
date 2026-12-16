@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import { ArrowRight, CalendarHeart, ChevronDown, Clock, Droplets, Flame, Flower2, MapPin, Plus, Quote, Sparkles, Star, Sunrise } from "lucide-react";
 import { AnnouncementCard, CourseCard } from "@/components/site/cards";
+import { CROSSES, SacredCross, type CrossName } from "@/components/brand/sacred-cross";
 import { EthiopianCross } from "@/components/brand/ethiopian-cross";
 import { CountUp } from "@/components/count-up";
 import { AngelDivider, ANGELS_CREDIT } from "@/components/site/angel-divider";
@@ -12,8 +13,10 @@ import { PostCard } from "@/components/site/post-card";
 import { getLatestPosts, type PostCard as Post } from "@/lib/blog";
 import { GalleryBoard } from "@/components/site/gallery-board";
 import { HeroVideo } from "@/components/site/hero-video";
+import { AlbumCard, ServantCard, Timeline } from "@/components/site/showcase";
+import { publishedAlbums, publishedHistory, publishedServants } from "@/domain/showcase";
 import { ProgramIcon } from "@/components/site/program-icon";
-import { formatDate, getDictionary, lp, pick, type Dictionary, type Locale } from "@/i18n";
+import { formatDate, getDictionary, localTime, lp, pick, type Dictionary, type Locale } from "@/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import {
   getHomeStats,
@@ -28,12 +31,10 @@ import {
 } from "@/lib/site";
 import { nextScheduleIndex, upcomingFeasts, type FeastOccurrence } from "@/lib/calendar";
 import { GALLERY } from "@/lib/gallery";
-import { toGeez } from "@/lib/geez";
+import { numeral } from "@/lib/geez";
 import { jsonLd, pageSeo, SITE_URL } from "@/lib/seo";
 import { parseYouTubeId } from "@/lib/youtube";
 import { cn } from "@/lib/utils";
-
-const GEEZ = "ሀ ለ ሐ መ ሠ ረ ሰ ቀ በ ተ ኀ ነ አ ከ ወ ዐ ዘ የ ደ ገ ጠ ጰ ጸ ፀ ፈ ፐ";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -73,7 +74,7 @@ export default async function HomePage() {
         feast={cal.feasts[0] ?? null}
         address={pick(locale, s.address, s.addressAm)}
       />
-      <Marquee text={t.home.marquee} />
+      <Marquee text={t.home.marquee} second={t.home.marquee2} />
       <About
         t={t}
         about={pick(locale, s.aboutEn, s.aboutAm)}
@@ -85,20 +86,22 @@ export default async function HomePage() {
           { label: t.home.statsYears, value: years },
         ].filter((x) => x.value > 0)}
       />
-      <Saint t={t} />
+      <Saint t={t} locale={locale} />
       <AngelDivider band={1} />
       <Programs t={t} locale={locale} programs={programs} />
-      <Growth t={t} />
+      <Growth t={t} locale={locale} />
       {schedule.length ? <Schedule t={t} locale={locale} items={schedule} next={cal.nextService} /> : null}
       <AngelDivider band={2} />
       <Feasts t={t} locale={locale} occ={cal.feasts} />
       {courses.length > 0 ? <Courses t={t} locale={locale} courses={courses} /> : null}
+      {s.showcasePublic ? <Showcase t={t} locale={locale} /> : null}
       <Gallery t={t} locale={locale} />
+      <Crosses t={t} locale={locale} />
       <VerseBand t={t} />
       {posts.length ? <LatestPosts t={t} locale={locale} posts={posts} /> : null}
       <Announcements t={t} locale={locale} items={announcements} />
       <AngelDivider band={1} />
-      <Faq t={t} />
+      <Faq t={t} locale={locale} />
       <CallToAction t={t} locale={locale} />
     </>
   );
@@ -148,8 +151,9 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
 
       <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-24 pb-36 text-center sm:pb-44">
         <div style={{ "--i": 0 } as React.CSSProperties} className="relative mb-8">
-          <span className="absolute inset-0 -z-10 rounded-full bg-gold/30 blur-3xl" />
-          <EthiopianCross animated className="glow size-24 text-gold sm:size-28" strokeWidth={1.8} />
+          <span className="hero-cross">
+            <SacredCross name="wheel" priority sizes="220px" className="h-40 sm:h-56" />
+          </span>
         </div>
         <p
           style={{ "--i": 1 } as React.CSSProperties}
@@ -203,7 +207,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
 
       <a
         href="#about"
-        className="absolute bottom-24 [@media(max-height:720px)]:hidden left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] tracking-[0.3em] text-white/60 uppercase transition hover:text-gold"
+        className="absolute bottom-24 max-sm:hidden [@media(max-height:720px)]:hidden left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] tracking-[0.3em] text-white/60 uppercase transition hover:text-gold"
         aria-label={t.hero.scroll}
       >
         <span className="relative h-10 w-6 rounded-full border border-white/40">
@@ -246,10 +250,94 @@ function Embers() {
   );
 }
 
+/* ───────────────────────── Historic crosses ───────────────────────── */
+
+/** Seven real processional crosses, oldest first. They stand still; only the light behind them changes on hover. */
+function Crosses({ t, locale }: { t: Dictionary; locale: Locale }) {
+  const C = t.home.crosses;
+  return (
+    <section id="crosses" className="cv relative scroll-mt-20 overflow-hidden bg-night py-16 text-white sm:py-28">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_45%,color-mix(in_oklch,var(--gold)_20%,transparent),transparent)]" aria-hidden />
+      <div className="relative mx-auto max-w-3xl px-4 text-center">
+        <p className="text-xs font-semibold tracking-[0.3em] text-gold uppercase">{C.eyebrow}</p>
+        <h2 className="mt-3 font-heading text-[2rem] leading-[1.12] font-semibold text-balance sm:text-5xl">{C.title}</h2>
+        <p className="mt-5 leading-relaxed text-white/75 sm:text-lg">{C.body}</p>
+      </div>
+      <ul className="relative mx-auto mt-10 flex max-w-[88rem] snap-x snap-mandatory items-end gap-4 overflow-x-auto px-[12vw] pb-6 sm:mt-16 sm:gap-6 sm:px-8 xl:grid xl:grid-cols-7">
+        {(Object.keys(CROSSES) as CrossName[]).map((k) => (
+          <li key={k} className="group w-[68vw] shrink-0 snap-center text-center sm:w-56 xl:w-auto">
+            <div className="relative grid h-72 place-items-center sm:h-80">
+              <span className="absolute inset-x-4 inset-y-8 rounded-full bg-gold/10 blur-2xl transition duration-700 group-hover:bg-gold/30" aria-hidden />
+              <SacredCross name={k} locale={locale} described sizes="260px" className="relative h-64 drop-shadow-[0_18px_22px_rgb(0_0_0/0.55)] sm:h-72" />
+            </div>
+            <h3 className="mt-4 font-heading text-xl font-semibold text-gold">{pick(locale, CROSSES[k].en, CROSSES[k].am)}</h3>
+            <p className="text-sm text-white/80">{pick(locale, CROSSES[k].ageEn, CROSSES[k].ageAm)}</p>
+            <p className="mx-auto mt-2 max-w-56 text-sm leading-relaxed text-white/65">{pick(locale, CROSSES[k].noteEn, CROSSES[k].noteAm)}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="relative mt-6 px-4 text-center text-xs text-white/50">{C.credit}</p>
+    </section>
+  );
+}
+
+/* ─────────────────── Servants, history and albums of the church ─────────────────── */
+
+/** Featured items first. A part without published content is simply left out. */
+async function Showcase({ t, locale }: { t: Dictionary; locale: Locale }) {
+  const L = t.pillars.showcase;
+  const [servants, events, albums] = await Promise.all([publishedServants(), publishedHistory(), publishedAlbums()]);
+  const featured = events.filter((e) => e.featured);
+  const story = (featured.length ? featured : events).slice(0, 3);
+  const more = (href: string, label: string) => (
+    <p className="mt-12 text-center">
+      <Link href={lp(locale, href)} className="inline-flex items-center gap-2 rounded-md border border-gold/60 px-6 py-3 font-medium hover:bg-gold/10">
+        {label} <ArrowRight className="size-4" />
+      </Link>
+    </p>
+  );
+  return (
+    <>
+      {servants.length ? (
+        <section id="servants" className="cv relative scroll-mt-20 py-16 sm:py-32">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <SectionHeading eyebrow={L.servantsEyebrow} title={L.servants} />
+            <p className="mx-auto mt-6 mb-14 max-w-2xl text-center text-lg text-muted-foreground" data-reveal>{L.servantsIntro}</p>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
+              {servants.slice(0, 4).map((s) => <ServantCard key={s.id} s={s} locale={locale} t={t} />)}
+            </div>
+            {more("/servants", L.viewServants)}
+          </div>
+        </section>
+      ) : null}
+      {story.length ? (
+        <section id="history" className="cv bg-parchment relative scroll-mt-20 py-16 sm:py-32">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <SectionHeading eyebrow={L.historyEyebrow} title={L.history} className="mb-14" />
+            <Timeline events={story} locale={locale} t={t} />
+            {more("/history", L.viewHistory)}
+          </div>
+        </section>
+      ) : null}
+      {albums.length ? (
+        <section id="albums" className="cv relative scroll-mt-20 pt-16 sm:pt-32">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <SectionHeading eyebrow={L.galleryEyebrow} title={L.gallery} className="mb-14" />
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {albums.slice(0, 3).map((a) => <AlbumCard key={a.id} a={a} locale={locale} t={t} />)}
+            </div>
+            {more("/gallery", L.viewGallery)}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
 /* ───────────────────────────────── Marquee ───────────────────────────────── */
 
-function Marquee({ text }: { text: string }) {
-  const items = [text, GEEZ, text, GEEZ];
+function Marquee({ text, second }: { text: string; second: string }) {
+  const items = [text, second, text, second];
   return (
     <div className="relative overflow-hidden border-y border-gold/25 bg-primary py-4 text-primary-foreground dark:bg-night-soft dark:text-foreground">
       <div className="flex w-max motion-safe:animate-marquee">
@@ -291,7 +379,7 @@ function SectionHeading({
         <EthiopianCross className="size-4 text-gold" strokeWidth={3.5} />
         {eyebrow}
       </p>
-      <h2 className="mt-4 font-heading text-4xl font-semibold text-balance sm:text-5xl">{title}</h2>
+      <h2 className="mt-4 font-heading text-[2rem] leading-[1.12] font-semibold text-balance sm:text-5xl">{title}</h2>
       <div className={cn("mt-6 h-px w-24 bg-gradient-to-r from-gold to-transparent", align === "center" && "mx-auto from-transparent via-gold")} />
     </div>
   );
@@ -309,12 +397,12 @@ function About({
   stats: { label: string; value: number }[];
 }) {
   return (
-    <section id="about" className="bg-parchment relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="about" className="bg-parchment relative scroll-mt-20 overflow-hidden py-16 sm:py-32">
       <div className="bg-lattice pointer-events-none absolute inset-0 opacity-60" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:gap-16 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div className="relative order-2 lg:order-1" data-reveal="left">
-          <div className="relative mx-auto aspect-[4/5] max-w-md">
-            <div className="absolute -inset-4 rounded-t-full border border-gold/40" aria-hidden />
+          <div className="relative mx-auto aspect-[4/5] w-[min(100%-2rem,28rem)]">
+            <div className="absolute -inset-3 sm:-inset-4 rounded-t-full border border-gold/40" aria-hidden />
             <div className="relative h-full overflow-hidden rounded-t-full shadow-2xl ring-1 ring-gold/30">
               <Image
                 src="/images/church-facade.jpg"
@@ -325,7 +413,7 @@ function About({
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
             </div>
-            <div className="absolute -right-6 -bottom-8 w-40 overflow-hidden rounded-2xl border-4 border-background shadow-xl motion-safe:animate-float sm:w-52">
+            <div className="absolute -bottom-8 right-0 w-36 overflow-hidden rounded-2xl border-4 border-background shadow-xl motion-safe:animate-float sm:-right-6 sm:w-52">
               <Image
                 src="/images/church-gate.jpg"
                 alt="Church gate during a feast day"
@@ -335,10 +423,7 @@ function About({
                 className="h-auto w-full"
               />
             </div>
-            <EthiopianCross
-              className="absolute -top-8 -left-8 size-20 text-gold/70 motion-safe:animate-spin-slow"
-              strokeWidth={1.5}
-            />
+            <SacredCross name="crescents" sizes="90px" className="absolute -top-6 left-0 h-24 drop-shadow-lg sm:-top-10 sm:-left-8 sm:h-36" />
           </div>
         </div>
         <div className="order-1 lg:order-2">
@@ -384,10 +469,10 @@ function Programs({
   programs: Awaited<ReturnType<typeof getPrograms>>;
 }) {
   return (
-    <section id="programs" className="cv relative scroll-mt-20 py-24 sm:py-32">
+    <section id="programs" className="cv relative scroll-mt-20 py-16 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.programsEyebrow} title={t.home.programsTitle} />
-        <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="swipe mt-10 grid sm:mt-16 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {programs.map((p, i) => (
             <article
               key={p.id}
@@ -413,20 +498,20 @@ function Programs({
 
 /* ───────────────────────────────── Growth ───────────────────────────────── */
 
-function Growth({ t }: { t: Dictionary }) {
+function Growth({ t, locale }: { t: Dictionary; locale: Locale }) {
   return (
     <section className="cv relative overflow-hidden bg-night py-24 text-white sm:py-32">
       <div className="absolute inset-0 opacity-25" aria-hidden>
         <Image src="/images/aksum-stelae.jpg" alt="" fill sizes="100vw" quality={60} className="parallax-img object-cover blur-[2px]" />
       </div>
       <div className="absolute inset-0 bg-gradient-to-b from-night via-night/85 to-night" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:gap-16 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:px-8">
         <div>
           <p className="inline-flex items-center gap-3 text-xs font-semibold tracking-[0.3em] text-gold uppercase" data-reveal>
             <EthiopianCross className="size-4" strokeWidth={3.5} />
             {t.home.growthEyebrow}
           </p>
-          <h2 className="mt-4 font-heading text-4xl font-semibold text-balance sm:text-5xl" data-reveal>
+          <h2 className="mt-4 font-heading text-[2rem] leading-[1.12] font-semibold text-balance sm:text-5xl" data-reveal>
             {t.home.growthTitle}
           </h2>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/70" data-reveal style={{ "--d": 120 } as React.CSSProperties}>
@@ -441,7 +526,7 @@ function Growth({ t }: { t: Dictionary }) {
                 className="group rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm transition-colors duration-500 hover:border-gold/50 hover:bg-white/[0.07]"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-heading text-2xl text-gold">{["፩", "፪", "፫", "፬"][i]}</span>
+                  <span className="font-heading text-2xl text-gold">{numeral(locale, i + 1)}</span>
                   <h3 className="font-heading text-xl font-semibold">{p.title}</h3>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-white/60">{p.body}</p>
@@ -484,7 +569,7 @@ function Courses({
   courses: Awaited<ReturnType<typeof getPublishedOnlineCourses>>;
 }) {
   return (
-    <section className="cv bg-parchment py-24 sm:py-32">
+    <section className="cv bg-parchment py-16 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <SectionHeading eyebrow={t.home.coursesEyebrow} title={t.home.coursesTitle} align="left" />
@@ -610,16 +695,16 @@ function InfoStrip({
   const f = feast ? t.home.feasts.find((x) => x.key === feast.key) : null;
   const items = [
     service
-      ? { icon: Clock, label: t.home.infoNextService, value: `${t.home.days[service.day] ?? service.day} · ${service.time}`, sub: pick(locale, service.titleEn, service.titleAm), href: "#schedule" }
+      ? { icon: Clock, label: t.home.infoNextService, value: `${t.home.days[service.day] ?? service.day} · ${localTime(locale, service.time)}`, sub: pick(locale, service.titleEn, service.titleAm), href: "#schedule" }
       : null,
     { icon: MapPin, label: t.home.infoLocation, value: address, sub: t.footer.mapDirections, href: "#visit" },
     f && feast ? { icon: CalendarHeart, label: t.home.infoNextFeast, value: f.name, sub: `${f.subtitle} · ${countdown(t, feast.days)}`, href: "#feasts" } : null,
   ].filter((x) => x !== null);
   return (
-    <div className="relative z-20 -mt-16 px-4 sm:px-6 lg:px-8">
+    <div className="relative z-20 -mt-8 px-4 pb-12 sm:-mt-16 sm:px-6 sm:pb-16 lg:px-8">
       <div
         className={cn(
-          "stagger mx-auto grid max-w-6xl overflow-hidden rounded-xl border border-gold/25 bg-card/95 shadow-[0_30px_70px_-35px] shadow-night/70 backdrop-blur-xl",
+          "stagger mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-xl border border-gold/25 bg-card/95 shadow-[0_30px_70px_-35px] shadow-night/70 backdrop-blur-xl",
           items.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2",
         )}
       >
@@ -628,15 +713,15 @@ function InfoStrip({
             key={it.label}
             href={it.href}
             style={{ "--i": i + 6 } as React.CSSProperties}
-            className="group flex items-center gap-4 border-border p-5 transition-colors not-first:border-t hover:bg-gold/[0.06] md:not-first:border-t-0 md:not-first:border-l"
+            className="group flex items-center min-w-0 gap-4 border-border p-4 transition-colors sm:p-5 not-first:border-t hover:bg-gold/[0.06] md:not-first:border-t-0 md:not-first:border-l"
           >
             <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-gold/12 text-gold ring-1 ring-gold/25 transition-transform duration-500 group-hover:scale-110">
               <it.icon className="size-5" />
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-semibold tracking-[0.22em] text-muted-foreground uppercase">{it.label}</span>
-              <span className="mt-0.5 block truncate font-heading text-xl font-semibold">{it.value}</span>
-              <span className="block truncate text-sm text-muted-foreground">{it.sub}</span>
+              <span className="mt-0.5 block font-heading text-xl leading-snug font-semibold text-balance md:truncate">{it.value}</span>
+              <span className="block text-sm text-muted-foreground md:truncate">{it.sub}</span>
             </span>
           </a>
         ))}
@@ -647,17 +732,17 @@ function InfoStrip({
 
 /* ───────────────────────────────── Patron saint ───────────────────────────────── */
 
-function Saint({ t }: { t: Dictionary }) {
+function Saint({ t, locale }: { t: Dictionary; locale: Locale }) {
   return (
-    <section id="saint" className="relative overflow-hidden py-24 sm:py-32">
+    <section id="saint" className="relative overflow-hidden py-16 sm:py-32">
       <div
         className="pointer-events-none absolute top-1/2 left-0 size-[50rem] -translate-x-1/3 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklch,var(--gold)_14%,transparent),transparent)]"
         aria-hidden
       />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
-        <figure className="relative mx-auto w-full max-w-sm" data-reveal="left">
-          <div className="absolute -inset-10 rounded-t-full border border-dashed border-gold/35 motion-safe:animate-spin-slow" aria-hidden />
-          <div className="absolute -inset-4 rounded-t-full border border-gold/25" aria-hidden />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:gap-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+        <figure className="relative mx-auto w-[min(100%-2.5rem,24rem)]" data-reveal="left">
+          <div className="absolute -inset-5 rounded-t-full border border-dashed border-gold/35 sm:-inset-10" aria-hidden />
+          <div className="absolute -inset-2.5 rounded-t-full border border-gold/25 sm:-inset-4" aria-hidden />
           <div className="glow relative aspect-[516/720] overflow-hidden rounded-t-full border-4 border-card shadow-2xl ring-1 ring-gold/40">
             <Image
               src="/images/abune-gebre-menfes-kidus.jpg"
@@ -691,7 +776,7 @@ function Saint({ t }: { t: Dictionary }) {
                 className="rounded-lg border border-border bg-card/70 p-4 shadow-sm"
               >
                 <dt className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-muted-foreground uppercase">
-                  <span className="font-heading text-base tracking-normal text-gold">{toGeez(i + 1)}</span>
+                  <span className="font-heading text-base tracking-normal text-gold">{numeral(locale, i + 1)}</span>
                   {f.label}
                 </dt>
                 <dd className="mt-1 font-heading text-xl">{f.value}</dd>
@@ -708,7 +793,7 @@ function Saint({ t }: { t: Dictionary }) {
 
 function Schedule({ t, locale, items, next }: { t: Dictionary; locale: Locale; items: ScheduleItem[]; next: number }) {
   return (
-    <section id="schedule" className="cv bg-parchment relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="schedule" className="cv bg-parchment relative scroll-mt-20 overflow-hidden py-16 sm:py-32">
       <div className="bg-lattice pointer-events-none absolute inset-0 opacity-40" aria-hidden />
       <div className="relative mx-auto grid max-w-7xl items-start gap-14 px-4 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:px-8">
         <div className="lg:sticky lg:top-28">
@@ -743,7 +828,7 @@ function Schedule({ t, locale, items, next }: { t: Dictionary; locale: Locale; i
                   <p className="font-heading text-2xl font-semibold text-primary dark:text-gold">{t.home.days[it.day] ?? it.day}</p>
                   <p className="mt-0.5 flex items-center justify-center gap-1 text-sm text-muted-foreground tabular-nums">
                     <Clock className="size-3.5" />
-                    {it.time}
+                    {localTime(locale, it.time)}
                   </p>
                 </div>
                 <div className="h-12 w-px bg-gradient-to-b from-transparent via-gold/50 to-transparent" aria-hidden />
@@ -770,13 +855,13 @@ function Feasts({ t, locale, occ }: { t: Dictionary; locale: Locale; occ: FeastO
   const by = new Map(occ.map((o) => [o.key, o]));
   const nextKey = occ[0]?.key;
   return (
-    <section id="feasts" className="cv relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="feasts" className="cv relative scroll-mt-20 overflow-hidden py-16 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.feastsEyebrow} title={t.home.feastsTitle} />
         <p className="mx-auto mt-6 max-w-2xl text-center leading-relaxed text-muted-foreground" data-reveal>
           {t.home.feastsBody}
         </p>
-        <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="swipe mt-10 grid sm:mt-16 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {t.home.feasts.map((f, i) => {
             const o = by.get(f.key);
             const Icon = FEAST_ICONS[f.key as keyof typeof FEAST_ICONS] ?? Star;
@@ -792,7 +877,7 @@ function Feasts({ t, locale, occ }: { t: Dictionary; locale: Locale; occ: FeastO
                 )}
               >
                 <span className="pointer-events-none absolute -top-6 -right-4 font-heading text-[7rem] leading-none text-gold/[0.07] select-none" aria-hidden>
-                  {toGeez(i + 1)}
+                  {numeral(locale, i + 1)}
                 </span>
                 <div className="flex items-center justify-between gap-3">
                   <span className="grid size-12 place-items-center rounded-lg bg-gradient-to-br from-night-soft to-night-deep text-gold shadow-md transition-transform duration-500 group-hover:rotate-6">
@@ -835,7 +920,7 @@ function Gallery({ t, locale }: { t: Dictionary; locale: Locale }) {
   const photos = GALLERY.map((g) => ({ id: g.id, src: g.src, w: g.w, h: g.h, caption: pick(locale, g.en, g.am), credit: g.credit }));
   const credited = photos.filter((p) => p.credit);
   return (
-    <section id="gallery" className="cv relative scroll-mt-20 overflow-hidden py-24 sm:py-32">
+    <section id="gallery" className="cv relative scroll-mt-20 overflow-hidden py-16 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.galleryEyebrow} title={t.home.galleryTitle} />
         <p className="mx-auto mt-6 mb-12 max-w-2xl text-center leading-relaxed text-muted-foreground" data-reveal>
@@ -844,6 +929,7 @@ function Gallery({ t, locale }: { t: Dictionary; locale: Locale }) {
       </div>
       <div data-reveal="zoom">
           <GalleryBoard
+            locale={locale}
             photos={photos}
             labels={{
               scene: t.home.gallerySlateScene,
@@ -924,9 +1010,9 @@ function VerseBand({ t }: { t: Dictionary }) {
 
 /* ───────────────────────────────── FAQ ───────────────────────────────── */
 
-function Faq({ t }: { t: Dictionary }) {
+function Faq({ t, locale }: { t: Dictionary; locale: Locale }) {
   return (
-    <section id="faq" className="cv relative scroll-mt-20 py-24 sm:py-32">
+    <section id="faq" className="cv relative scroll-mt-20 py-16 sm:py-32">
       <div className="mx-auto grid max-w-7xl items-start gap-14 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:px-8">
         <div className="lg:sticky lg:top-28">
           <SectionHeading eyebrow={t.home.faqEyebrow} title={t.home.faqTitle} align="left" />
@@ -948,7 +1034,7 @@ function Faq({ t }: { t: Dictionary }) {
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 font-heading text-xl font-semibold [&::-webkit-details-marker]:hidden">
                 <span className="flex items-baseline gap-3">
-                  <span className="text-base text-gold">{toGeez(i + 1)}</span>
+                  <span className="text-base text-gold">{numeral(locale, i + 1)}</span>
                   {f.q}
                 </span>
                 <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border text-muted-foreground transition-all duration-300 group-open:rotate-45 group-open:border-gold group-open:text-gold">
@@ -969,7 +1055,7 @@ function Faq({ t }: { t: Dictionary }) {
 
 function LatestPosts({ t, locale, posts }: { t: Dictionary; locale: Locale; posts: Post[] }) {
   return (
-    <section id="blog" className="cv relative scroll-mt-20 py-24 sm:py-32">
+    <section id="blog" className="cv relative scroll-mt-20 py-16 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.blog.latestEyebrow} title={t.blog.latestTitle} />
         <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -999,7 +1085,7 @@ function Announcements({
   items: Awaited<ReturnType<typeof getPublicAnnouncements>>;
 }) {
   return (
-    <section className="cv bg-parchment relative overflow-hidden py-24 sm:py-32">
+    <section className="cv bg-parchment relative overflow-hidden py-16 sm:py-32">
       <div className="bg-lattice pointer-events-none absolute inset-0 opacity-50" aria-hidden />
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <SectionHeading eyebrow={t.home.announcementsEyebrow} title={t.home.announcementsTitle} />
@@ -1038,16 +1124,10 @@ function CallToAction({ t, locale }: { t: Dictionary; locale: Locale }) {
           data-reveal="zoom"
           className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-night-soft via-night to-night-deep px-8 py-16 text-center text-white shadow-2xl sm:px-16"
         >
-          <EthiopianCross
-            className="absolute -top-20 -left-20 size-80 text-gold/15 motion-safe:animate-spin-slow"
-            strokeWidth={1}
-          />
-          <EthiopianCross
-            className="absolute -right-16 -bottom-24 size-72 text-gold/10 motion-safe:animate-[spin_80s_linear_infinite_reverse]"
-            strokeWidth={1}
-          />
+          <SacredCross name="lattice" sizes="260px" className="pointer-events-none absolute -top-10 -left-24 h-96 opacity-20" />
+          <SacredCross name="circles" sizes="260px" className="pointer-events-none absolute -right-20 -bottom-24 h-96 opacity-20" />
           <div className="relative">
-            <EthiopianCross className="mx-auto size-14 text-gold" strokeWidth={2.4} />
+            <SacredCross name="mary" sizes="90px" className="mx-auto h-28" />
             <h2 className="mt-6 font-heading text-4xl font-semibold text-balance sm:text-5xl">{t.home.ctaTitle}</h2>
             <p className="mx-auto mt-4 max-w-xl text-white/75">{t.home.ctaBody}</p>
             <Link

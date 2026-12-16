@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ChevronLeft, ChevronRight, Hash, Search, X } from "lucide-react";
 import { PageHero } from "@/components/site/page-hero";
 import { PostCard } from "@/components/site/post-card";
-import { getDictionary, lp, pick, type Dictionary, type Locale } from "@/i18n";
+import { getDictionary, lp, pick, type Dictionary, type Locale, word } from "@/i18n";
 import { getBlogFacets, getPublishedPosts, type PostFilters } from "@/lib/blog";
 import { getLocale } from "@/lib/i18n-server";
 import { pageSeo } from "@/lib/seo";
@@ -122,7 +122,7 @@ async function BlogResults({ searchParams, t, locale }: { searchParams: Promise<
                 )}
               >
                 <Hash className="size-3" />
-                {tag}
+                {word(locale, tag)}
               </Link>
             ))}
           </nav>
