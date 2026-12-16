@@ -29,6 +29,7 @@ const publicServant = {
   bioAm: schema.servantProfile.bioAm, bioEn: schema.servantProfile.bioEn, quoteAm: schema.servantProfile.quoteAm, quoteEn: schema.servantProfile.quoteEn,
   featured: schema.servantProfile.featured, isSample: schema.servantProfile.isSample,
   department: schema.serviceDepartment.name, departmentAm: schema.serviceDepartment.nameAm,
+  groupId: schema.servantProfile.groupId, group: schema.servantGroup.name, groupAm: schema.servantGroup.nameAm,
 };
 
 export async function publishedServants() {
@@ -39,8 +40,15 @@ export async function publishedServants() {
     .select(publicServant)
     .from(schema.servantProfile)
     .leftJoin(schema.serviceDepartment, eq(schema.serviceDepartment.id, schema.servantProfile.departmentId))
+    .leftJoin(schema.servantGroup, eq(schema.servantGroup.id, schema.servantProfile.groupId))
     .where(eq(schema.servantProfile.status, PUBLISHED))
     .orderBy(...servantOrder);
+}
+export async function publishedGroups() {
+  "use cache";
+  cacheTag(SHOWCASE_TAG);
+  cacheLife("hours");
+  return db.select({ id: schema.servantGroup.id, name: schema.servantGroup.name, nameAm: schema.servantGroup.nameAm }).from(schema.servantGroup).orderBy(asc(schema.servantGroup.sortOrder), asc(schema.servantGroup.createdAt));
 }
 export type PublicServant = Awaited<ReturnType<typeof publishedServants>>[number];
 
@@ -116,6 +124,27 @@ export async function imageIsPublic(key: string) {
     db.select({ x: sql`1` }).from(schema.galleryPhoto).innerJoin(schema.galleryAlbum, eq(schema.galleryAlbum.id, schema.galleryPhoto.albumId)).where(and(eq(schema.galleryPhoto.image, full), photoIsPublic)).limit(1),
   ]);
   return a.length + b.length + c.length > 0;
+}
+
+/** The groups in the church's order. */
+export const servantGroups = () => db.select().from(schema.servantGroup).orderBy(asc(schema.servantGroup.sortOrder), asc(schema.servantGroup.createdAt));
+
+export async function saveServantGroup(actor: Actor, id: string | null, v: { name: string; nameAm: string | null; sortOrder: number }) {
+  if (!actor.grants.content) throw new ActionError("forbidden");
+  const g = schema.servantGroup;
+  await db.transaction(async (tx) => {
+    const [row] = id ? await tx.update(g).set(v).where(eq(g.id, id)).returning({ id: g.id }) : await tx.insert(g).values(v).returning({ id: g.id });
+    await audit({ actorId: actor.id, action: id ? "servant_group.update" : "servant_group.create", entity: "servant_group", entityId: row?.id, after: v }, tx);
+  });
+}
+
+/** Its servants stay; they are shown under "Other servants" until they get a new group. */
+export async function deleteServantGroup(actor: Actor, id: string) {
+  if (!actor.grants.main) throw new ActionError("forbidden");
+  await db.transaction(async (tx) => {
+    const [row] = await tx.delete(schema.servantGroup).where(eq(schema.servantGroup.id, id)).returning();
+    await audit({ actorId: actor.id, action: "servant_group.delete", entity: "servant_group", entityId: id, before: row }, tx);
+  });
 }
 
 /* ─────────────────────────────── Managing ─────────────────────────────── */

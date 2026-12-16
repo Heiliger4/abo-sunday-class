@@ -29,6 +29,13 @@
       "when": 1797428804910,
       "tag": "0003_one_language",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797436196063,
+      "tag": "0004_servant_groups",
+      "breakpoints": true
     }
   ]
 }

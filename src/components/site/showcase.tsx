@@ -78,7 +78,7 @@ export function ServantStory({ s, photos, locale, t }: { s: PublicServant; photo
       <div className="grid items-start gap-10 @2xl:grid-cols-[18rem_1fr]">
         <Portrait src={s.photo} name={name} large className="mx-auto w-full max-w-72 shadow-xl" />
         <div>
-          <p className="text-sm font-medium text-primary dark:text-gold">{L.standing[s.standing]}</p>
+          <p className="text-sm font-medium text-primary dark:text-gold">{[s.group ? pick(locale, s.group, s.groupAm) : null, L.standing[s.standing]].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-2 font-heading text-4xl font-semibold sm:text-5xl">{name}</h1>
           <p className="mt-2 text-lg text-muted-foreground">
             {[pick(locale, s.role, s.roleAm), s.department ? pick(locale, s.department, s.departmentAm) : null].filter(Boolean).join(", ")}

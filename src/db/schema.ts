@@ -1081,6 +1081,16 @@ const showcaseColumns = () => ({
   updatedAt: updatedAt(),
 });
 
+/** How the servants page is grouped: merigetas, priests, deacons … The church names and orders them. */
+export const servantGroup = pgTable("servant_group", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  nameAm: text("name_am"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
 /** Honours a servant of the church. A display record: never a login, never created automatically. */
 export const servantProfile = pgTable(
   "servant_profile",
@@ -1089,6 +1099,8 @@ export const servantProfile = pgTable(
     name: text("name").notNull(),
     nameAm: text("name_am"),
     photo: text("photo"),
+    groupId: uuid("group_id").references(() => servantGroup.id, { onDelete: "set null" }),
+    /** This person's own title, e.g. "Head deacon" or "Choir leader". */
     role: text("role").notNull(),
     roleAm: text("role_am"),
     departmentId: uuid("department_id").references(() => serviceDepartment.id, { onDelete: "set null" }),

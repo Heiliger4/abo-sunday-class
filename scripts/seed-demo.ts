@@ -19,7 +19,7 @@ import { and, count, eq, inArray, like } from "drizzle-orm";
 import { db, schema } from "../src/db";
 import { auth } from "../src/lib/auth";
 import { GALLERY } from "../src/lib/gallery";
-import { ALBUMS, AWARDS, HISTORY, MATERIALS, NOTICES, SERVANTS } from "./sample-content";
+import { ALBUMS, AWARDS, GROUP_ORDER, HISTORY, MATERIALS, NOTICES, SERVANTS } from "./sample-content";
 import { computeResults } from "../src/lib/grading";
 
 const DOMAIN = "@demo.local";
@@ -223,8 +223,9 @@ async function addPillars(year: { id: string; startDate: string; endDate: string
     return;
   }
   const sample = { isSample: true, status: "published" as const };
+  const groups = new Map((await db.select().from(schema.servantGroup)).map((g) => [g.sortOrder, g.id]));
   await db.insert(schema.servantProfile).values(
-    SERVANTS.map(({ dep, ...v }, i) => ({ ...sample, ...v, featured: i < 4, sortOrder: i, departmentId: dep === null ? null : deps[dep % deps.length].id, consent: true, consentNote: "Sample entry, not a real person" })),
+    SERVANTS.map(({ dep, group, ...v }, i) => ({ ...sample, ...v, groupId: groups.get(GROUP_ORDER[group]), featured: i < 4, sortOrder: i, departmentId: dep === null ? null : deps[dep % deps.length].id, consent: true, consentNote: "Sample entry, not a real person" })),
   );
   await db.insert(schema.historyEvent).values(
     HISTORY.map(({ label, en, am, ...v }, i) => ({ ...sample, ...v, dateLabel: label, dateLabelEn: String(v.year), descriptionEn: en, descriptionAm: am, sortOrder: i, featured: [0, 3, 8].includes(i) })),

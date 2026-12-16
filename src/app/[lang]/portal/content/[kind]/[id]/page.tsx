@@ -10,7 +10,7 @@ import { PhotoGrid, ServantStory, Timeline } from "@/components/site/showcase";
 import { ShowcaseImage } from "@/components/site/showcase-image";
 import { Button } from "@/components/ui/button";
 import { db, schema } from "@/db";
-import { loadItem, missingFor, type Album, type HistoryItem, type Photo, type Servant, type ShowcaseKind } from "@/domain/showcase";
+import { loadItem, missingFor, servantGroups, type Album, type HistoryItem, type Photo, type Servant, type ShowcaseKind } from "@/domain/showcase";
 import { pick, type Dictionary, type Locale } from "@/i18n";
 import { ActionError } from "@/lib/errors";
 import { portalPage } from "@/lib/page";
@@ -30,11 +30,12 @@ export default async function ContentEditor({ params }: PageProps<"/[lang]/porta
   if (typeof item === "string") forbidden();
 
   const deps = user.grants.department;
-  const [departments, photos, events, servants] = await Promise.all([
+  const [departments, photos, events, servants, groups] = await Promise.all([
     db.select().from(schema.serviceDepartment).where(deps === "all" || user.grants.content ? undefined : inArray(schema.serviceDepartment.id, deps)).orderBy(asc(schema.serviceDepartment.sortOrder)),
     item && kind !== "servant" && kind !== "event" ? db.select().from(schema.galleryPhoto).where(eq(schema.galleryPhoto.albumId, item.id)).orderBy(asc(schema.galleryPhoto.sortOrder), asc(schema.galleryPhoto.createdAt)) : [],
     kind === "album" ? db.select({ id: schema.historyEvent.id, en: schema.historyEvent.titleEn, am: schema.historyEvent.titleAm }).from(schema.historyEvent).where(ne(schema.historyEvent.status, "archived")) : [],
     kind === "album" ? db.select({ id: schema.servantProfile.id, en: schema.servantProfile.name, am: schema.servantProfile.nameAm }).from(schema.servantProfile).where(and(ne(schema.servantProfile.status, "archived"))) : [],
+    kind === "servant" ? servantGroups() : [],
   ]);
   const depOpts = departments.map((d) => ({ value: d.id, label: pick(locale, d.name, d.nameAm) }));
   const usable = photos.filter((x) => x.status !== "archived" && x.consent && (!x.showsMinor || x.guardianConsent));
@@ -64,7 +65,7 @@ export default async function ContentEditor({ params }: PageProps<"/[lang]/porta
       />
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
         <Panel title={t.common.edit}>
-          {kind === "servant" ? <ServantForm L={L} t={t} v={item as Servant | null} departments={depOpts} free={user.grants.content} /> : null}
+          {kind === "servant" ? <ServantForm L={L} t={t} v={item as Servant | null} departments={depOpts} groups={groups.map((g) => ({ value: g.id, label: pick(locale, g.name, g.nameAm) }))} free={user.grants.content} /> : null}
           {kind === "event" ? <EventForm L={L} t={t} v={item as HistoryItem | null} /> : null}
           {kind === "album" ? <AlbumForm L={L} t={t} v={item as Album | null} departments={depOpts} free={user.grants.content} /> : null}
         </Panel>
@@ -85,7 +86,7 @@ export default async function ContentEditor({ params }: PageProps<"/[lang]/porta
               </Panel>
             )}
             <Panel title={<span className="flex items-center gap-2"><Eye className="size-5 text-gold" /> {L.preview}</span>} hint={L.previewHint}>
-              <Preview kind={kind} item={item} photos={usable} departments={departments} t={t} locale={locale} />
+              <Preview kind={kind} item={item} photos={usable} groups={groups} departments={departments} t={t} locale={locale} />
             </Panel>
           </div>
         ) : null}
@@ -130,14 +131,15 @@ function Common({ L, v }: { L: Labels; v: { sortOrder: number; featured: boolean
 const Save = ({ t }: { t: Dictionary }) => <div className="flex justify-end"><SubmitButton pendingLabel={t.common.saving}>{t.common.save}</SubmitButton></div>;
 const entries = (o: Record<string, string>): Opt[] => Object.entries(o).map(([value, label]) => ({ value, label }));
 
-function ServantForm({ L, t, v, departments, free }: { L: Labels; t: Dictionary; v: Servant | null; departments: Opt[]; free: boolean }) {
+function ServantForm({ L, t, v, departments, groups, free }: { L: Labels; t: Dictionary; v: Servant | null; departments: Opt[]; groups: Opt[]; free: boolean }) {
   return (
     <ActionForm action={saveServantAction} className="space-y-4">
       <input type="hidden" name="id" value={v?.id ?? ""} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField label={`${t.common.name} (${t.common.amharic})`} name="nameAm" lang="am" defaultValue={v?.nameAm ?? ""} />
         <TextField label={`${t.common.name} (${t.common.english})`} name="name" required defaultValue={v?.name} />
-        <TextField label={L.roleAm} name="roleAm" lang="am" defaultValue={v?.roleAm ?? ""} />
+        <SelectField label={L.group} name="groupId" options={groups} placeholder={L.otherServants} defaultValue={v?.groupId ?? ""} className="sm:col-span-2" />
+        <TextField label={L.roleAm} name="roleAm" lang="am" hint={L.titleHint} defaultValue={v?.roleAm ?? ""} />
         <TextField label={L.roleEn} name="role" required defaultValue={v?.role} />
         <SelectField label={L.department} name="departmentId" options={departments} placeholder={free ? L.wholeChurch : undefined} defaultValue={v?.departmentId ?? (free ? "" : undefined)} />
         <SelectField label={L.standingLabel} name="standing" options={entries(L.standing)} defaultValue={v?.standing ?? "current"} />
@@ -243,11 +245,12 @@ function PhotoItem({ x, t, locale, main, events, servants }: { x: Photo; t: Dict
 }
 
 /** The same components as on the website, fed with the draft. */
-function Preview({ kind, item, photos, departments, t, locale }: { kind: ShowcaseKind; item: Servant | HistoryItem | Album | Photo; photos: Photo[]; departments: { id: string; name: string; nameAm: string | null }[]; t: Dictionary; locale: Locale }) {
+function Preview({ kind, item, photos, departments, groups, t, locale }: { groups: { id: string; name: string; nameAm: string | null }[]; kind: ShowcaseKind; item: Servant | HistoryItem | Album | Photo; photos: Photo[]; departments: { id: string; name: string; nameAm: string | null }[]; t: Dictionary; locale: Locale }) {
   if (kind === "servant") {
     const s = item as Servant;
     const d = departments.find((x) => x.id === s.departmentId);
-    return <ServantStory s={{ ...s, department: d?.name ?? null, departmentAm: d?.nameAm ?? null }} photos={[]} locale={locale} t={t} />;
+    const g = groups.find((x) => x.id === s.groupId);
+    return <ServantStory s={{ ...s, department: d?.name ?? null, departmentAm: d?.nameAm ?? null, group: g?.name ?? null, groupAm: g?.nameAm ?? null }} photos={[]} locale={locale} t={t} />;
   }
   if (kind === "event") return <Timeline events={[item as HistoryItem]} locale={locale} t={t} />;
   const a = item as Album;

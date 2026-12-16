@@ -1,24 +1,28 @@
 import Link from "next/link";
-import { Plus, Star } from "lucide-react";
+import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { TextField } from "@/components/portal/fields";
+import { ConfirmAction, FormDialog } from "@/components/portal/forms";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/portal/ui";
 import { ShowcaseImage } from "@/components/site/showcase-image";
 import { Button } from "@/components/ui/button";
-import { contentInventory, missingFor, type ShowcaseKind } from "@/domain/showcase";
-import { pick } from "@/i18n";
+import { contentInventory, missingFor, servantGroups, type ShowcaseKind } from "@/domain/showcase";
+import { pick, type Dictionary } from "@/i18n";
 import { portalPage } from "@/lib/page";
 import { canDraftContent } from "@/lib/permissions";
+import { deleteServantGroupAction, saveServantGroupAction } from "@/server/showcase";
 
 type Row = { id: string; title: string; sub: string; image: string | null; status: "draft" | "published" | "archived"; featured: boolean; sample: boolean; missing: string[] };
 
 export default async function ContentPage() {
   const { t, locale, user, p } = await portalPage(canDraftContent);
   const L = t.pillars.showcase;
-  const { servants, events, albums, photos } = await contentInventory(user);
+  const [{ servants, events, albums, photos }, servantGroupRows] = await Promise.all([contentInventory(user), servantGroups()]);
+  const groupName = new Map(servantGroupRows.map((g) => [g.id, pick(locale, g.name, g.nameAm)]));
   const missing = (kind: ShowcaseKind, v: Record<string, unknown>, n = 0) => missingFor(kind, v, n).missing.map((m) => L.missing[m]);
   const groups: { kind: ShowcaseKind; title: string; add: string; rows: Row[] }[] = [
     {
       kind: "servant", title: L.servants, add: L.newServant,
-      rows: servants.map((s) => ({ id: s.id, title: pick(locale, s.name, s.nameAm), sub: pick(locale, s.role, s.roleAm), image: s.photo, status: s.status, featured: s.featured, sample: s.isSample, missing: missing("servant", s) })),
+      rows: servants.map((s) => ({ id: s.id, title: pick(locale, s.name, s.nameAm), sub: [s.groupId ? groupName.get(s.groupId) : null, pick(locale, s.role, s.roleAm)].filter(Boolean).join(" · "), image: s.photo, status: s.status, featured: s.featured, sample: s.isSample, missing: missing("servant", s) })),
     },
     ...(user.grants.content
       ? [{
@@ -37,6 +41,31 @@ export default async function ContentPage() {
   return (
     <>
       <PageHeader title={L.desk} subtitle={L.deskHint} />
+      {user.grants.content ? (
+        <Panel
+          className="mb-8"
+          title={L.groups}
+          actions={
+            <FormDialog title={L.newGroup} action={saveServantGroupAction} submitLabel={t.common.create} trigger={<Button size="sm" variant="outline"><Plus className="size-4" /> {L.newGroup}</Button>}>
+              <GroupFields t={t} order={servantGroupRows.length + 1} />
+            </FormDialog>
+          }
+        >
+          <ul className="flex flex-wrap gap-2">
+            {servantGroupRows.map((g) => (
+              <li key={g.id} className="flex items-center gap-1 rounded-md border border-border bg-card pl-3 text-sm font-medium">
+                {groupName.get(g.id)} <span className="text-muted-foreground tabular-nums">({servants.filter((s) => s.groupId === g.id && s.status !== "archived").length})</span>
+                <FormDialog title={`${t.common.edit}: ${groupName.get(g.id)}`} action={saveServantGroupAction} submitLabel={t.common.save} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.edit}: ${g.name}`}><Pencil className="size-3.5" /></Button>}>
+                  <GroupFields t={t} v={g} />
+                </FormDialog>
+                {user.grants.main ? (
+                  <ConfirmAction action={deleteServantGroupAction} fields={{ id: g.id }} title={`${t.common.delete}: ${groupName.get(g.id)}`} description={L.deleteGroupBody} confirmLabel={t.common.delete} cancelLabel={t.common.cancel} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.delete}: ${g.name}`}><Trash2 className="size-3.5 text-destructive" /></Button>} />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
       <div className="space-y-8">
         {groups.map((g) => (
           <Panel key={g.kind} title={g.title} bodyClassName="p-0" actions={<Button size="sm" asChild><Link href={p(`/content/${g.kind}/new`)}><Plus className="size-4" /> {g.add}</Link></Button>}>
@@ -60,6 +89,17 @@ export default async function ContentPage() {
           </Panel>
         ))}
       </div>
+    </>
+  );
+}
+
+function GroupFields({ t, v, order }: { t: Dictionary; v?: { id: string; name: string; nameAm: string | null; sortOrder: number }; order?: number }) {
+  return (
+    <>
+      <input type="hidden" name="id" value={v?.id ?? ""} />
+      <TextField label={`${t.common.name} (${t.common.amharic})`} name="nameAm" lang="am" defaultValue={v?.nameAm ?? ""} />
+      <TextField label={`${t.common.name} (${t.common.english})`} name="name" required defaultValue={v?.name} />
+      <TextField label={t.pillars.showcase.sortOrder} name="sortOrder" type="number" min={0} max={999} defaultValue={v?.sortOrder ?? order} />
     </>
   );
 }

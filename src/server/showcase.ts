@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { loadItem, missingFor, nextPhotoOrder, saveItem, setItemStatus, SHOWCASE_TAG, type ShowcaseKind } from "@/domain/showcase";
+import { deleteServantGroup, loadItem, missingFor, nextPhotoOrder, saveItem, saveServantGroup, setItemStatus, SHOWCASE_TAG, type ShowcaseKind } from "@/domain/showcase";
 import { lp } from "@/i18n";
 import { defineAction, UserError, zs } from "@/lib/actions";
 import { getActionLocale } from "@/lib/i18n-server";
@@ -36,7 +36,7 @@ export const saveServantAction = defineAction(
     ...DRAFT,
     schema: z.object({
       ...common,
-      name: zs.text(160), nameAm: zs.optText(160), role: zs.text(160), roleAm: zs.optText(160), departmentId: optId,
+      name: zs.text(160), nameAm: zs.optText(160), role: zs.text(160), roleAm: zs.optText(160), groupId: optId, departmentId: optId,
       standing: z.enum(["current", "former", "memorial"]), startYear: year, endYear: year,
       bioAm: zs.optText(8000), bioEn: zs.optText(8000), quoteAm: zs.optText(600), quoteEn: zs.optText(600),
       consent: zs.bool, consentNote: zs.optText(500), photo: zs.file, removePhoto: zs.bool,
@@ -50,6 +50,16 @@ export const saveServantAction = defineAction(
     return finish("servant", !id, r, t.pillars.showcase.sentBack);
   },
 );
+
+export const saveServantGroupAction = defineAction({ ...DRAFT, schema: z.object({ id: optId, name: zs.text(120), nameAm: zs.optText(120), sortOrder: common.sortOrder }) }, async ({ id, ...v }, { user }) => {
+  await saveServantGroup(user, id, v);
+  updateTag(SHOWCASE_TAG);
+});
+
+export const deleteServantGroupAction = defineAction({ ...DRAFT, schema: z.object({ id: zs.id }) }, async ({ id }, { user }) => {
+  await deleteServantGroup(user, id);
+  updateTag(SHOWCASE_TAG);
+});
 
 export const saveEventAction = defineAction(
   {

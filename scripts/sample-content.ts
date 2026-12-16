@@ -39,56 +39,63 @@ export const HYMN_GROUPS = {
 const verse = (i: number) => ({ quoteEn: `${en.home.verses[i].text} (${en.home.verses[i].ref})`, quoteAm: `${am.home.verses[i].text} (${am.home.verses[i].ref})` });
 
 /** Invented people. `dep` is a place in DEPARTMENTS; empty = the church as a whole. */
-export const SERVANTS = [
+/** Keys for the four starting groups (see drizzle/0004): matched by their order. */
+export const GROUP_ORDER = { merigeta: 1, priest: 2, deacon: 3, sunday: 4 } as const;
+export const SERVANTS: { name: string; group: keyof typeof GROUP_ORDER; nameAm: string; role: string; roleAm: string; dep: number | null; standing: "current" | "former" | "memorial"; startYear: number; endYear: number | null; quoteEn: string; quoteAm: string; bioEn: string; bioAm: string }[] = [
   {
-    name: "Merigeta Haile Gebriel Tadesse", nameAm: "መሪጌታ ኃይለ ገብርኤል ታደሰ", role: "Abinet teacher", roleAm: "የአብነት መምህር", dep: null, standing: "current" as const, startYear: 1994, endYear: null, ...verse(0),
+    name: "Merigeta Haile Gebriel Tadesse", group: "merigeta", nameAm: "መሪጌታ ኃይለ ገብርኤል ታደሰ", role: "Abinet teacher", roleAm: "የአብነት መምህር", dep: null, standing: "current" as const, startYear: 1994, endYear: null, ...verse(0),
     bioEn: "He learned his letters sitting on a sheepskin under a juniper tree, and has never stopped teaching them the same way: one letter, one breath, one child at a time.\n\nAfter years of study in the traditional schools he came to the parish to lead the evening office, and soon found a row of children waiting at the door. Today his class reads the Psalter together every Sunday afternoon. Former pupils, some of them now deacons, still come back to correct their reading with him.\n\n\"A child who can read Dawit,\" he says, \"is never alone.\"",
     bioAm: "ፊደልን የተማሩት በጽድ ዛፍ ሥር በአጎዛ ላይ ተቀምጠው ነው፤ ዛሬም የሚያስተምሩት በዚያው መንገድ ነው፦ አንድ ፊደል፣ አንድ ትንፋሽ፣ አንድ ልጅ በአንድ ጊዜ።\n\nበአብነት ትምህርት ቤቶች ለዓመታት ከተማሩ በኋላ የሠርክ ጸሎትን ለመምራት ወደ ደብሩ መጡ፤ ብዙም ሳይቆይ ልጆች በደጃፋቸው ተሰልፈው መጠበቅ ጀመሩ። ዛሬ ክፍላቸው በየእሑዱ ከሰዓት በኋላ ዳዊትን በኅብረት ይደግማል። ዲያቆናት የሆኑ የቀድሞ ተማሪዎቻቸው እንኳ ንባባቸውን ለማረም ይመለሳሉ።\n\n«ዳዊትን ማንበብ የሚችል ልጅ ብቻውን አይሆንም» ይላሉ።",
   },
   {
-    name: "Sister Tsehay Wolde Mariam", nameAm: "እኅት ፀሐይ ወልደ ማርያም", role: "Children's teacher", roleAm: "የሕፃናት መምህርት", dep: 2, standing: "current" as const, startYear: 2003, endYear: null, ...verse(1),
+    name: "Sister Tsehay Wolde Mariam", group: "sunday", nameAm: "እኅት ፀሐይ ወልደ ማርያም", role: "Children's teacher", roleAm: "የሕፃናት መምህርት", dep: 2, standing: "current" as const, startYear: 2003, endYear: null, ...verse(1),
     bioEn: "Everyone under ten knows her bag: coloured chalk, dried beans for counting, and a small wooden cross that each child may hold while praying.\n\nShe began by helping with the coats at the door. When a teacher fell ill one Sunday she told the story of the Good Shepherd instead, and the children asked for her the week after. Since then she has prepared hundreds of lessons, most of them drawn by hand.\n\nShe keeps a notebook with the name of every child she has taught, and prays through one page each evening.",
     bioAm: "ከዐሥር ዓመት በታች ያሉ ሁሉ ቦርሳቸውን ያውቃሉ፦ ባለ ቀለም ጠመኔ፣ ለመቁጠሪያ የደረቀ ባቄላ፣ እያንዳንዱ ልጅ ሲጸልይ የሚይዘው ትንሽ የእንጨት መስቀል።\n\nአገልግሎትን የጀመሩት በበር ላይ ልብስ በመቀበል ነበር። አንድ እሑድ መምህሩ ሲታመሙ የቸሩን እረኛ ታሪክ ተረኩ፤ በሚቀጥለው ሳምንት ልጆቹ እርሳቸውን ጠየቁ። ከዚያ ወዲህ አብዛኞቹን በእጃቸው የሣሏቸውን በመቶ የሚቆጠሩ ትምህርቶች አዘጋጅተዋል።\n\nያስተማሯቸውን ልጆች ሁሉ ስም በማስታወሻ ደብተር ይይዛሉ፤ በየምሽቱም አንድ ገጽ እያነበቡ ይጸልያሉ።",
   },
   {
-    name: "Deacon Yonas Bekele", nameAm: "ዲያቆን ዮናስ በቀለ", role: "Choir leader", roleAm: "የመዘምራን መሪ", dep: 1, standing: "current" as const, startYear: 2012, endYear: null, ...verse(2),
+    name: "Deacon Yonas Bekele", group: "deacon", nameAm: "ዲያቆን ዮናስ በቀለ", role: "Choir leader", roleAm: "የመዘምራን መሪ", dep: 1, standing: "current" as const, startYear: 2012, endYear: null, ...verse(2),
     bioEn: "He first stood in the choir at eleven, hidden behind a drum almost as tall as he was.\n\nYonas now leads three groups and writes down the melodies that older singers carried only in memory, so that nothing is lost. Before each feast the choir meets every evening for two weeks; he arrives first to sweep the hall and leaves last to lock it.\n\nHe works as a nurse during the week and says that both callings teach the same thing: listen before you speak.",
     bioAm: "በዐሥራ አንድ ዓመታቸው መጀመሪያ ከመዘምራን ጋር ሲቆሙ ቁመታቸውን በሚያክል ከበሮ ተከልለው ነበር።\n\nዛሬ ሦስት ምድቦችን ይመራሉ፤ አረጋውያን መዘምራን በቃላቸው ብቻ የያዟቸውን ዜማዎችም እንዳይጠፉ ይመዘግባሉ። ከየበዓሉ በፊት ለሁለት ሳምንት በየምሽቱ ልምምድ አለ፤ አዳራሹን ለመጥረግ ቀድመው ይመጣሉ፣ ለመቆለፍም መጨረሻ ይወጣሉ።\n\nበሥራ ቀናት ነርስ ናቸው። ሁለቱም አገልግሎቶች አንድ ነገር ያስተምራሉ ይላሉ፦ ከመናገር በፊት ማድመጥን።",
   },
   {
-    name: "Ato Girma Desta", nameAm: "አቶ ግርማ ደስታ", role: "Coordinator", roleAm: "አስተባባሪ", dep: 0, standing: "former" as const, startYear: 1986, endYear: 2009, ...verse(3),
+    name: "Ato Girma Desta", group: "sunday", nameAm: "አቶ ግርማ ደስታ", role: "Coordinator", roleAm: "አስተባባሪ", dep: 0, standing: "former" as const, startYear: 1986, endYear: 2009, ...verse(3),
     bioEn: "For more than twenty years the Sunday school office was his small green table.\n\nHe wrote every name into the register by hand, rang the bell between lessons, and walked home with the children who lived farthest away. When the hall was too small he asked the families to bring benches, and they did.\n\nHe has handed the keys to younger people, but still sits in the second row each Sunday. The old registers he saved are the beginning of the records we keep today.",
     bioAm: "ከሃያ ዓመት በላይ የሰንበት ትምህርት ቤቱ ጽሕፈት ቤት የእርሳቸው ትንሽ አረንጓዴ ጠረጴዛ ነበረች።\n\nእያንዳንዱን ስም በእጃቸው በመዝገብ ይጽፉ፣ በትምህርቶች መካከል ደወል ይደውሉ፣ ራቅ ብለው የሚኖሩ ልጆችንም እስከ ቤታቸው ያደርሱ ነበር። አዳራሹ ሲጠብ ቤተሰቦች አግዳሚ ወንበር እንዲያመጡ ጠየቁ፤ አመጡም።\n\nቁልፉን ለወጣቶች አስረክበዋል፤ ግን ዛሬም በየእሑዱ በሁለተኛው ረድፍ ይቀመጣሉ። ያቆዩዋቸው የጥንት መዝገቦች የዛሬው መዝገባችን መጀመሪያ ናቸው።",
   },
   {
-    name: "Woizero Almaz Kebede", nameAm: "ወይዘሮ አልማዝ ከበደ", role: "Charity leader", roleAm: "የበጎ አድራጎት ኃላፊ", dep: 3, standing: "current" as const, startYear: 2008, endYear: null, ...verse(4),
+    name: "Woizero Almaz Kebede", group: "sunday", nameAm: "ወይዘሮ አልማዝ ከበደ", role: "Charity leader", roleAm: "የበጎ አድራጎት ኃላፊ", dep: 3, standing: "current" as const, startYear: 2008, endYear: null, ...verse(4),
     bioEn: "Her phone rings before sunrise, and she is glad of it.\n\nAlmaz keeps a list of elderly parishioners who live alone and makes sure that each is visited every fortnight by two young people, never the same pair twice in a row. During the great fasts the department cooks together and eats with those it serves.\n\nShe says the visits were meant to help the old, but it is the young who come back changed.",
     bioAm: "ስልካቸው ፀሐይ ሳትወጣ ይጮኻል፤ እርሳቸውም በዚህ ደስ ይላቸዋል።\n\nብቻቸውን የሚኖሩ አረጋውያን ምዕመናንን ዝርዝር ይይዛሉ፤ እያንዳንዳቸው በየሁለት ሳምንቱ በሁለት ወጣቶች እንዲጎበኙ ያደርጋሉ። በዐበይት አጽዋማት ክፍሉ በኅብረት ያበስላል፣ ከሚያገለግላቸው ጋርም አብሮ ይመገባል።\n\nጉብኝቱ አረጋውያንን ለመርዳት የታሰበ ነበር፤ ተለውጠው የሚመለሱት ግን ወጣቶቹ ናቸው ይላሉ።",
   },
   {
-    name: "Hiwot Alemayehu", nameAm: "ሕይወት ዓለማየሁ", role: "Writer and drama teacher", roleAm: "ጸሐፊና የድራማ አሠልጣኝ", dep: 4, standing: "current" as const, startYear: 2016, endYear: null, ...verse(0),
+    name: "Hiwot Alemayehu", group: "sunday", nameAm: "ሕይወት ዓለማየሁ", role: "Writer and drama teacher", roleAm: "ጸሐፊና የድራማ አሠልጣኝ", dep: 4, standing: "current" as const, startYear: 2016, endYear: null, ...verse(0),
     bioEn: "She writes on the back of old timetables, in the minibus, in pencil.\n\nHer first play told the story of Joseph and had nine actors and one borrowed curtain. Now the yearly Christmas play fills the hall twice. She gives the quiet children the longest pauses, because, she says, they know how to use them.\n\nHiwot is collecting the poems of earlier members and hopes to print them as a small book.",
     bioAm: "የምትጽፈው በአሮጌ የትምህርት ሰሌዳ ጀርባ፣ በታክሲ ውስጥ፣ በእርሳስ ነው።\n\nየመጀመሪያ ድራማዋ የዮሴፍ ታሪክ ነበር፤ ዘጠኝ ተዋንያንና አንድ የተዋሱት መጋረጃ ነበራት። ዛሬ ዓመታዊው የልደት ድራማ አዳራሹን ሁለት ጊዜ ይሞላል። ዝምተኛ ለሆኑ ልጆች ረጅሙን ዝምታ ትሰጣቸዋለች፤ እንዴት እንደሚጠቀሙበት ያውቃሉ ትላለች።\n\nየቀድሞ አባላትን ግጥሞች እያሰባሰበች ነው፤ በትንሽ መጽሐፍ ለማሳተምም ተስፋ አላት።",
   },
   {
-    name: "Abba Wolde Kidan", nameAm: "አባ ወልደ ኪዳን", role: "Spiritual father", roleAm: "የንስሐ አባት", dep: null, standing: "memorial" as const, startYear: 1979, endYear: 2015, ...verse(3),
+    name: "Abba Wolde Kidan", group: "priest", nameAm: "አባ ወልደ ኪዳን", role: "Spiritual father", roleAm: "የንስሐ አባት", dep: null, standing: "memorial" as const, startYear: 1979, endYear: 2015, ...verse(3),
     bioEn: "He spoke little, and people remembered every word.\n\nAbba Wolde Kidan heard the confessions of three generations. On cold mornings he could be found at the gate before anyone else, wrapped in his gabi, blessing the children one by one as they came in.\n\nHe asked for nothing to be named after him. The bench by the gate where he used to sit is still kept free on Sundays.",
     bioAm: "የሚናገሩት ጥቂት ነበር፤ ሰው ግን እያንዳንዱን ቃል ያስታውስ ነበር።\n\nአባ ወልደ ኪዳን የሦስት ትውልድ የንስሐ አባት ነበሩ። በብርድ ማለዳ ከሁሉ ቀድመው በጋቢያቸው ተጠቅልለው በደጁ ቆመው ልጆችን አንድ በአንድ ይባርኩ ነበር።\n\nበስማቸው ምንም እንዳይሰየም ጠይቀው ነበር። በደጁ አጠገብ ይቀመጡባት የነበረችው አግዳሚ ወንበር ዛሬም በእሑድ ባዶ ትተዋለች።",
   },
   {
-    name: "Samuel Tesfaye", nameAm: "ሳሙኤል ተስፋዬ", role: "Photographer and media leader", roleAm: "ፎቶ አንሺና የሚዲያ ኃላፊ", dep: 6, standing: "current" as const, startYear: 2019, endYear: null, ...verse(2),
+    name: "Samuel Tesfaye", group: "sunday", nameAm: "ሳሙኤል ተስፋዬ", role: "Photographer and media leader", roleAm: "ፎቶ አንሺና የሚዲያ ኃላፊ", dep: 6, standing: "current" as const, startYear: 2019, endYear: null, ...verse(2),
     bioEn: "Samuel has a rule: first the prayer, then the picture.\n\nHe has photographed every feast since he joined and asks each family before a photo is shown to anyone. He also repairs old prints that members find in drawers, scanning them at night and writing down who is who while somebody still remembers.\n\nHe teaches a short course in photography for teenagers, which always begins with a lesson on respect.",
     bioAm: "ሳሙኤል አንድ ሕግ አለው፦ መጀመሪያ ጸሎት፣ ከዚያ ፎቶ።\n\nካገለገለበት ጊዜ ጀምሮ እያንዳንዱን በዓል አንሥቷል፤ ፎቶውን ለማንም ከማሳየቱ በፊትም ቤተሰቡን ያስፈቅዳል። አባላት በመሳቢያ የሚያገኟቸውን አሮጌ ፎቶዎችም ያድሳል፤ የሚያስታውስ ሰው እያለ ማን ማን እንደሆነ ይጽፋል።\n\nለታዳጊዎች አጭር የፎቶግራፍ ትምህርት ይሰጣል፤ ትምህርቱ ሁልጊዜ የሚጀምረው ስለ አክብሮት ነው።",
   },
   {
-    name: "Engineer Mulugeta Assefa", nameAm: "ኢንጂነር ሙሉጌታ አሰፋ", role: "Building committee member", roleAm: "የሕንፃ ኮሚቴ አባል", dep: 9, standing: "former" as const, startYear: 1998, endYear: 2013, ...verse(1),
+    name: "Engineer Mulugeta Assefa", group: "sunday", nameAm: "ኢንጂነር ሙሉጌታ አሰፋ", role: "Building committee member", roleAm: "የሕንፃ ኮሚቴ አባል", dep: 9, standing: "former" as const, startYear: 1998, endYear: 2013, ...verse(1),
     bioEn: "He drew the plans for the classrooms on his kitchen table and refused any payment.\n\nEvery Saturday for two years he stood on the site with a notebook, counting bags of cement and thanking the volunteers by name. When money ran out he suggested finishing one room completely rather than leaving four half done; the first class moved in the next week.\n\nToday his grandchildren learn in that room.",
     bioAm: "የመማሪያ ክፍሎቹን ንድፍ በወጥ ቤታቸው ጠረጴዛ ላይ ሠሩ፤ ክፍያም አልተቀበሉም።\n\nለሁለት ዓመት በየቅዳሜው በሥራው ቦታ ቆመው የሲሚንቶ ከረጢት እየቆጠሩ በጎ ፈቃደኞችን በየስማቸው ያመሰግኑ ነበር። ገንዘብ ሲያልቅ አራት ክፍል በግማሽ ከመተው አንዱን ሙሉ በሙሉ መጨረስ ይሻላል አሉ፤ በሚቀጥለው ሳምንት የመጀመሪያው ክፍል ገባበት።\n\nዛሬ የልጅ ልጆቻቸው በዚያ ክፍል ይማራሉ።",
   },
   {
-    name: "Bethlehem Girma", nameAm: "ቤተልሔም ግርማ", role: "Members' care leader", roleAm: "የአባላት ጉዳይ ኃላፊ", dep: 5, standing: "current" as const, startYear: 2018, endYear: null, ...verse(4),
+    name: "Bethlehem Girma", group: "sunday", nameAm: "ቤተልሔም ግርማ", role: "Members' care leader", roleAm: "የአባላት ጉዳይ ኃላፊ", dep: 5, standing: "current" as const, startYear: 2018, endYear: null, ...verse(4),
     bioEn: "If you miss three Sundays, Bethlehem will call, not to scold but to ask how you are.\n\nShe started the welcome table, where new members get tea, a timetable and somebody to sit with. Twice a year she brings together parents and teachers for an evening of questions, and writes down each one until it has an answer.\n\nShe studied social work and believes that attendance lists are really prayer lists.",
     bioAm: "ሦስት እሑድ ከቀሩ ቤተልሔም ትደውላለች፤ ለመውቀስ ሳይሆን እንዴት እንዳሉ ለመጠየቅ።\n\nአዳዲስ አባላት ሻይ፣ መርሐ ግብርና አብሯቸው የሚቀመጥ ሰው የሚያገኙበትን የአቀባበል ጠረጴዛ የጀመረችው እርሷ ናት። በዓመት ሁለት ጊዜ ወላጆችንና መምህራንን ለጥያቄ ምሽት ታሰባስባለች፤ እያንዳንዱን ጥያቄም መልስ እስኪያገኝ ትይዘዋለች።\n\nማኅበራዊ ሥራ ያጠናች ናት። የመገኘት መዝገብ በእውነቱ የጸሎት መዝገብ ነው ብላ ታምናለች።",
+  },
+  {
+    name: "Kesis Dawit Mekonnen", group: "priest", nameAm: "ቀሲስ ዳዊት መኮንን", role: "Parish priest", roleAm: "የደብሩ ካህን", dep: null, standing: "current" as const, startYear: 2001, endYear: null, ...verse(4),
+    bioEn: "He begins each Sunday before dawn, and ends it at somebody's table.\n\nKesis Dawit serves at the altar and visits homes for blessings, for mourning and for quiet talks over coffee. He knows which family has a new baby and which one has an empty chair.\n\nTo the young people he gives one piece of advice: come as you are, and come again next week.",
+    bioAm: "እሑዳቸውን ከንጋት በፊት ይጀምራሉ፤ የሚፈጽሙትም በአንዱ ቤት ማዕድ ነው።\n\nቀሲስ ዳዊት በመቅደስ ያገለግላሉ፤ ለቡራኬ፣ ለኀዘንና ለቡና ጨዋታ ቤት ለቤት ይጎበኛሉ። የትኛው ቤተሰብ ልጅ እንደተወለደለት፣ የትኛውም ወንበር ባዶ እንደሆነበት ያውቃሉ።\n\nለወጣቶች አንድ ምክር አላቸው፦ እንዳላችሁ ኑ፤ በሚቀጥለውም ሳምንት ተመለሱ።",
   },
 ];
 

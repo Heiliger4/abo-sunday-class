@@ -34,8 +34,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
         // Only the main ones; the footer has every page.
         links={[
           { href: lp(locale, "/about"), label: t.nav.about },
-          ...(has.servants ? [{ href: lp(locale, "/servants"), label: t.nav.servants }] : []),
           ...(has.gallery ? [{ href: lp(locale, "/gallery"), label: t.nav.gallery }] : []),
+          { href: lp(locale, "/blog"), label: t.nav.blog },
           { href: lp(locale, "/schedule"), label: t.nav.schedule },
           { href: lp(locale, "/announcements"), label: t.nav.announcements },
         ]}
