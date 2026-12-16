@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, max, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, max, ne, or, sql, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db, schema } from "@/db";
 import { audit } from "@/lib/audit";
@@ -20,7 +20,10 @@ export type Photo = typeof schema.galleryPhoto.$inferSelect;
 /* ─────────────────────────────── Public reads ─────────────────────────────── */
 
 const PUBLISHED = "published" as const;
-const servantOrder = [desc(schema.servantProfile.featured), asc(schema.servantProfile.sortOrder), asc(schema.servantProfile.name)];
+/** As arranged in the content desk: group by group (people without one last), then person by person. */
+const servantOrder = [sql`${schema.servantGroup.sortOrder} asc nulls last`, asc(schema.servantGroup.createdAt), asc(schema.servantProfile.sortOrder), asc(schema.servantProfile.name)];
+/** For short rows on other pages: featured people first. */
+export const featuredFirst = <T extends { featured: boolean }>(xs: T[]) => [...xs.filter((x) => x.featured), ...xs.filter((x) => !x.featured)];
 /** What the public may see of a servant: never the consent note, the linked account or who typed it in. */
 const publicServant = {
   id: schema.servantProfile.id, name: schema.servantProfile.name, nameAm: schema.servantProfile.nameAm, photo: schema.servantProfile.photo,
@@ -150,6 +153,25 @@ export async function moveServantGroup(actor: Actor, id: string, by: -1 | 1) {
     [ids[from], ids[to]] = [ids[to], ids[from]];
     for (const [i, x] of ids.entries()) await tx.update(g).set({ sortOrder: i + 1 }).where(eq(g.id, x));
     await audit({ actorId: actor.id, action: "servant_group.move", entity: "servant_group", entityId: id, after: { place: to + 1 } }, tx);
+  });
+}
+
+/** Moves a servant one place earlier or later among the people of the same group. */
+export async function moveServant(actor: Actor, id: string, by: -1 | 1) {
+  if (!actor.grants.content) throw new ActionError("forbidden");
+  const s = schema.servantProfile;
+  await db.transaction(async (tx) => {
+    const [me] = await tx.select({ groupId: s.groupId }).from(s).where(eq(s.id, id));
+    if (!me) throw new ActionError("not_found");
+    const ids = (
+      await tx.select({ id: s.id }).from(s).where(and(me.groupId ? eq(s.groupId, me.groupId) : isNull(s.groupId), ne(s.status, "archived"))).orderBy(asc(s.sortOrder), asc(s.name)).for("update")
+    ).map((x) => x.id);
+    const from = ids.indexOf(id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    for (const [i, x] of ids.entries()) await tx.update(s).set({ sortOrder: i + 1 }).where(eq(s.id, x));
+    await audit({ actorId: actor.id, action: "servant.move", entity: "showcase_servant", entityId: id, after: { place: to + 1 } }, tx);
   });
 }
 

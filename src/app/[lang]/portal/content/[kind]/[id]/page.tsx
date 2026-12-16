@@ -153,7 +153,9 @@ function ServantForm({ L, t, v, departments, groups, free }: { L: Labels; t: Dic
       <PhotoField L={L} has={!!v?.photo} />
       <CheckboxField label={L.consent} name="consent" defaultChecked={v?.consent} />
       <TextField label={L.consentNote} name="consentNote" defaultValue={v?.consentNote ?? ""} />
-      <Common L={L} v={v} />
+      {/* The order is set with the arrows in the list; new people start at the end. */}
+      <input type="hidden" name="sortOrder" value={v?.sortOrder ?? 9999} />
+      <CheckboxField label={L.featured} name="featured" defaultChecked={v?.featured} />
       <Save t={t} />
     </ActionForm>
   );

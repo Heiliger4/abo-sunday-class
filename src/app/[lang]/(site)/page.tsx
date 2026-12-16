@@ -14,7 +14,7 @@ import { getLatestPosts, type PostCard as Post } from "@/lib/blog";
 import { GalleryBoard } from "@/components/site/gallery-board";
 import { HeroVideo } from "@/components/site/hero-video";
 import { AlbumCard, ServantCard, Timeline } from "@/components/site/showcase";
-import { publishedAlbums, publishedHistory, publishedServants } from "@/domain/showcase";
+import { featuredFirst, publishedAlbums, publishedHistory, publishedServants } from "@/domain/showcase";
 import { ProgramIcon } from "@/components/site/program-icon";
 import { formatDate, getDictionary, localTime, lp, pick, type Dictionary, type Locale } from "@/i18n";
 import { getLocale } from "@/lib/i18n-server";
@@ -304,7 +304,7 @@ async function Showcase({ t, locale }: { t: Dictionary; locale: Locale }) {
             <SectionHeading eyebrow={L.servantsEyebrow} title={L.servants} />
             <p className="mx-auto mt-6 mb-14 max-w-2xl text-center text-lg text-muted-foreground" data-reveal>{L.servantsIntro}</p>
             <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
-              {servants.slice(0, 4).map((s) => <ServantCard key={s.id} s={s} locale={locale} t={t} />)}
+              {featuredFirst(servants).slice(0, 4).map((s) => <ServantCard key={s.id} s={s} locale={locale} t={t} />)}
             </div>
             {more("/servants", L.viewServants)}
           </div>

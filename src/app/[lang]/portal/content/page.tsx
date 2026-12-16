@@ -9,7 +9,7 @@ import { contentInventory, missingFor, servantGroups, type ShowcaseKind } from "
 import { pick, type Dictionary } from "@/i18n";
 import { portalPage } from "@/lib/page";
 import { canDraftContent } from "@/lib/permissions";
-import { deleteServantGroupAction, moveServantGroupAction, saveServantGroupAction } from "@/server/showcase";
+import { deleteServantGroupAction, moveServantAction, moveServantGroupAction, saveServantGroupAction } from "@/server/showcase";
 
 type Row = { id: string; title: string; sub: string; image: string | null; status: "draft" | "published" | "archived"; featured: boolean; sample: boolean; missing: string[] };
 
@@ -22,7 +22,7 @@ export default async function ContentPage() {
   const groups: { kind: ShowcaseKind; title: string; add: string; rows: Row[] }[] = [
     {
       kind: "servant", title: L.servants, add: L.newServant,
-      rows: servants.map((s) => ({ id: s.id, title: pick(locale, s.name, s.nameAm), sub: [s.groupId ? groupName.get(s.groupId) : null, pick(locale, s.role, s.roleAm)].filter(Boolean).join(" · "), image: s.photo, status: s.status, featured: s.featured, sample: s.isSample, missing: missing("servant", s) })),
+      rows: servants.map((s) => ({ id: s.id, title: pick(locale, s.name, s.nameAm), sub: pick(locale, s.role, s.roleAm), image: s.photo, status: s.status, featured: s.featured, sample: s.isSample, missing: missing("servant", s) })),
     },
     ...(user.grants.content
       ? [{
@@ -38,6 +38,11 @@ export default async function ContentPage() {
       }),
     },
   ];
+  // The servants are listed as the website shows them: group by group.
+  const servantSections = [...servantGroupRows.map((g) => ({ key: g.id, name: groupName.get(g.id)! })), { key: "other", name: L.otherServants }].map((x) => ({
+    ...x,
+    ids: new Set(servants.filter((s) => (s.groupId ?? "other") === x.key).map((s) => s.id)),
+  }));
   return (
     <>
       <PageHeader title={L.desk} subtitle={L.deskHint} />
@@ -63,8 +68,8 @@ export default async function ContentPage() {
                   </span>
                   <span className="flex items-center">
                     {/* The first cannot go earlier, the last cannot go later; the gap keeps the rows aligned. */}
-                    {i > 0 ? <InlineAction action={moveServantGroupAction} fields={{ id: g.id, by: "-1" }} variant="ghost" size="icon" title={L.moveUp}><ArrowUp className="size-4" /><span className="sr-only">{`${L.moveUp}: ${name}`}</span></InlineAction> : <span className="size-9" />}
-                    {i < servantGroupRows.length - 1 ? <InlineAction action={moveServantGroupAction} fields={{ id: g.id, by: "1" }} variant="ghost" size="icon" title={L.moveDown}><ArrowDown className="size-4" /><span className="sr-only">{`${L.moveDown}: ${name}`}</span></InlineAction> : <span className="size-9" />}
+                    {i > 0 ? <InlineAction action={moveServantGroupAction} fields={{ id: g.id, by: "-1" }} variant="ghost" size="icon" title={L.moveUp}><ArrowUp className="size-4" /><span className="sr-only">{`${L.moveUp}: ${name}`}</span></InlineAction> : <span className="size-8" />}
+                    {i < servantGroupRows.length - 1 ? <InlineAction action={moveServantGroupAction} fields={{ id: g.id, by: "1" }} variant="ghost" size="icon" title={L.moveDown}><ArrowDown className="size-4" /><span className="sr-only">{`${L.moveDown}: ${name}`}</span></InlineAction> : <span className="size-8" />}
                     <FormDialog title={`${t.common.edit}: ${name}`} action={saveServantGroupAction} submitLabel={t.common.save} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.edit}: ${name}`}><Pencil className="size-4" /></Button>}>
                       <GroupFields t={t} v={g} order={g.sortOrder} />
                     </FormDialog>
@@ -82,19 +87,33 @@ export default async function ContentPage() {
         {groups.map((g) => (
           <Panel key={g.kind} title={g.title} bodyClassName="p-0" actions={<Button size="sm" asChild><Link href={p(`/content/${g.kind}/new`)}><Plus className="size-4" /> {g.add}</Link></Button>}>
             {g.rows.length === 0 ? <div className="p-5"><EmptyState title={L.nothingYet} /></div> : null}
+            {g.kind === "servant"
+              ? servantSections.map((sec) => {
+                  const mine = g.rows.filter((r) => r.status !== "archived" && sec.ids.has(r.id));
+                  return mine.length ? (
+                    <section key={sec.key}>
+                      <h3 className="border-y border-border bg-muted/50 px-5 py-2 font-semibold first:border-t-0">{sec.name}</h3>
+                      <ul className="divide-y divide-border">
+                        {mine.map((r, i) => (
+                          <li key={r.id} className="flex items-center">
+                            <ItemLink r={r} href={p(`/content/servant/${r.id}`)} t={t} />
+                            {user.grants.content ? (
+                              <span className="flex shrink-0 items-center pr-2 sm:pr-3">
+                                {i > 0 ? <InlineAction action={moveServantAction} fields={{ id: r.id, by: "-1" }} variant="ghost" size="icon" title={L.moveUp}><ArrowUp className="size-4" /><span className="sr-only">{`${L.moveUp}: ${r.title}`}</span></InlineAction> : <span className="size-8" />}
+                                {i < mine.length - 1 ? <InlineAction action={moveServantAction} fields={{ id: r.id, by: "1" }} variant="ghost" size="icon" title={L.moveDown}><ArrowDown className="size-4" /><span className="sr-only">{`${L.moveDown}: ${r.title}`}</span></InlineAction> : <span className="size-8" />}
+                              </span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null;
+                })
+              : null}
             <ul className="divide-y divide-border">
-              {[...g.rows].sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived")).map((r) => (
+              {(g.kind === "servant" ? g.rows.filter((r) => r.status === "archived") : [...g.rows].sort((a, b) => Number(a.status === "archived") - Number(b.status === "archived"))).map((r) => (
                 <li key={r.id}>
-                  <Link href={p(`/content/${g.kind}/${r.id}`)} className="flex items-center gap-4 px-5 py-3 hover:bg-muted/50">
-                    {r.image ? <ShowcaseImage src={r.image} alt="" className="size-12 shrink-0 rounded-md" /> : <span className="size-12 shrink-0 rounded-md bg-muted" />}
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 truncate font-medium">{r.title} {r.featured ? <Star className="size-3.5 fill-gold text-gold" aria-label={L.featured} /> : null}</span>
-                      <span className="block truncate text-sm text-muted-foreground">{r.sub}</span>
-                      {r.missing.length ? <span className="block text-xs text-muted-foreground">{t.pillars.reports.missing}: {r.missing.join(", ")}</span> : null}
-                    </span>
-                    {r.sample ? <Pill>{L.sample}</Pill> : null}
-                    <Pill tone={r.status === "published" ? "green" : r.status === "draft" ? "gold" : "muted"}>{L.status[r.status]}</Pill>
-                  </Link>
+                  <ItemLink r={r} href={p(`/content/${g.kind}/${r.id}`)} t={t} />
                 </li>
               ))}
             </ul>
@@ -113,5 +132,25 @@ function GroupFields({ t, v, order }: { t: Dictionary; v?: { id: string; name: s
       <TextField label={`${t.common.name} (${t.common.english})`} name="name" required defaultValue={v?.name} />
       <input type="hidden" name="sortOrder" value={order} />
     </>
+  );
+}
+
+function ItemLink({ r, href, t }: { r: Row; href: string; t: Dictionary }) {
+  const L = t.pillars.showcase;
+  return (
+    <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5 hover:bg-muted/50">
+      {r.image ? <ShowcaseImage src={r.image} alt="" className="size-12 shrink-0 rounded-md" /> : <span className="size-12 shrink-0 rounded-md bg-muted max-sm:hidden" />}
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 font-medium"><span className="min-w-0 sm:truncate">{r.title}</span> {r.featured ? <Star className="size-3.5 shrink-0 fill-gold text-gold" aria-label={L.featured} /> : null}</span>
+        <span className="block truncate text-sm text-muted-foreground">{r.sub}</span>
+        {r.missing.length ? <span className="block text-xs text-muted-foreground">{t.pillars.reports.missing}: {r.missing.join(", ")}</span> : null}
+      </span>
+      <span className="flex gap-1">
+        {r.sample ? <Pill>{L.sample}</Pill> : null}
+        <Pill tone={r.status === "published" ? "green" : r.status === "draft" ? "gold" : "muted"}>{L.status[r.status]}</Pill>
+      </span>
+      </span>
+    </Link>
   );
 }

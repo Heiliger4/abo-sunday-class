@@ -10,7 +10,7 @@ import { AgendaList } from "@/components/portal/agenda-list";
 import { Portrait, ShowcaseImage } from "@/components/site/showcase";
 import { studentNotices } from "@/domain/audience";
 import { addDays, agenda, attendanceByPillar, studentUnits, teacherIdsOf } from "@/domain/schedule";
-import { publishedAlbums, publishedServants, type PublicAlbum, type PublicServant } from "@/domain/showcase";
+import { featuredFirst, publishedAlbums, publishedServants, type PublicAlbum, type PublicServant } from "@/domain/showcase";
 import type { Unit } from "@/domain/targets";
 import { addisToday, formatDate, formatDateTime, lp, pick, termLabel, type Dictionary, type Locale } from "@/i18n";
 import { getCurrentYear } from "@/lib/access";
@@ -257,7 +257,7 @@ function MyPlace({ t, locale, units, teachers }: { t: Dictionary; locale: Locale
 /** A small look at the church's servants and photos, so its story is part of the week. */
 function ShowcaseStrip({ t, locale, servants, albums }: { t: Dictionary; locale: Locale; servants: PublicServant[]; albums: PublicAlbum[] }) {
   const items = [
-    ...servants.slice(0, 4).map((s) => ({ href: `/servants/${s.id}`, portrait: true, src: s.photo, title: pick(locale, s.name, s.nameAm), sub: pick(locale, s.role, s.roleAm) })),
+    ...featuredFirst(servants).slice(0, 4).map((s) => ({ href: `/servants/${s.id}`, portrait: true, src: s.photo, title: pick(locale, s.name, s.nameAm), sub: pick(locale, s.role, s.roleAm) })),
     ...albums.slice(0, 4).map((a) => ({ href: `/gallery/${a.id}`, portrait: false, src: a.cover.image as string | null, title: pick(locale, a.titleEn ?? a.titleAm, a.titleAm), sub: t.pillars.showcase.photos.replace("{n}", String(a.count)) })),
   ];
   if (!items.length) return null;
