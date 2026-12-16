@@ -149,10 +149,10 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
       />
       <Embers />
 
-      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-10 pb-28 text-center sm:pt-12 sm:pb-36">
-        <div style={{ "--i": 0 } as React.CSSProperties} className="relative mb-8">
+      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-9 pb-24 text-center sm:pt-12 sm:pb-36">
+        <div style={{ "--i": 0 } as React.CSSProperties} className="relative mb-6 sm:mb-8">
           <span className="hero-cross">
-            <SacredCross name="wheel" priority sizes="220px" className="h-40 sm:h-56" />
+            <SacredCross name="wheel" priority sizes="220px" className="h-32 sm:h-56" />
           </span>
         </div>
         <p

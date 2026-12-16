@@ -74,8 +74,8 @@ export function ServantStory({ s, photos, locale, t }: { s: PublicServant; photo
   const quote = locale === "am" ? (s.quoteAm ?? s.quoteEn) : (s.quoteEn ?? s.quoteAm);
   const years = serviceYears(s, t);
   return (
-    <article>
-      <div className="grid items-start gap-10 md:grid-cols-[18rem_1fr]">
+    <article className="@container">
+      <div className="grid items-start gap-10 @2xl:grid-cols-[18rem_1fr]">
         <Portrait src={s.photo} name={name} large className="mx-auto w-full max-w-72 shadow-xl" />
         <div>
           <p className="text-sm font-medium text-primary dark:text-gold">{L.standing[s.standing]}</p>
