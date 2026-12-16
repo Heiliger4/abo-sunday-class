@@ -107,11 +107,11 @@ export const HISTORY = [
 
 /** Photos from the site's own, openly licensed collection (src/lib/gallery.ts). */
 export const ALBUMS = [
-  { category: "feast" as const, titleEn: "Timkat", titleAm: "ጥምቀት", en: "The Tabot goes out in procession, priests sing with staff and sistrum, and the faithful gather at the water.", am: "ታቦተ ሕጉ በዑደት ይወጣል፤ ካህናት በመቋሚያና በጸናጽል ይዘምራሉ፤ ምእመናን በውኃው ዳር ይሰበሰባሉ።", ids: ["timkat-priests-dancing", "timkat-tabot-procession", "timkat-icon-of-mary", "timkat-women-drums", "timkat-crowd"] },
+  { category: "feast" as const, titleEn: "Timkat", titleAm: "ጥምቀት", en: "The Tabot goes out in procession, priests sing with staff and sistrum, and the faithful gather at the water.", am: "ታቦተ ሕጉ በዑደት ይወጣል፤ ካህናት በመቋሚያና በጸናጽል ይዘምራሉ፤ ምእመናን በውኃው ዳር ይሰበሰባሉ።", ids: ["timkat-priests-dancing", "timkat-tabot-procession", "timkat-icon-of-mary", "timkat-women-drums"] },
   { category: "feast" as const, titleEn: "Meskel and the Demera", titleAm: "መስቀልና ደመራ", en: "The bonfire, the yellow flowers and the hymns for the finding of the True Cross.", am: "ደመራው፣ አደይ አበባውና የመስቀሉ መገኘት መዝሙራት።", ids: ["demera-night", "meskel-celebration", "meskel-square"] },
   { category: "service" as const, titleEn: "Our church", titleAm: "ቤተ ክርስቲያናችን", en: "The church and its gate on ordinary days and on feast days.", am: "ቤተ ክርስቲያኑና ደጁ በአዘቦት ቀንና በበዓል።", ids: ["church-facade", "church-gate", "abune"] },
-  { category: "historical" as const, titleEn: "Icons and sacred art", titleAm: "ቅዱሳት ሥዕላት", en: "Icons, frescoes and crosses that our students learn to read like a book.", am: "ተማሪዎቻችን እንደ መጽሐፍ ማንበብ የሚማሯቸው ሥዕላት፣ የግድግዳ ሥዕሎችና መስቀሎች።", ids: ["icon-mary-triptych", "icon-george-mary", "fresco-mary-lalibela", "icon-mary-archangels", "ceiling-red", "kidist-mariam"] },
-  { category: "other" as const, titleEn: "Holy places", titleAm: "ቅዱሳት መካናት", en: "Churches our members have visited on pilgrimage.", am: "አባላቶቻችን በጉዞ የተሳለሟቸው አብያተ ክርስቲያናት።", ids: ["entoto-mariam", "lideta-mariam-gate", "priest-bete-giyorgis", "priest-processional-cross"] },
+  { category: "historical" as const, titleEn: "Icons and sacred art", titleAm: "ቅዱሳት ሥዕላት", en: "Icons and paintings from churches and museums across Ethiopia and the world.", am: "በኢትዮጵያ አብያተ ክርስቲያናትና በዓለም ሙዚየሞች የሚገኙ ቅዱሳት ሥዕላት።", ids: ["icon-mary-triptych", "icon-george-mary", "fresco-mary-lalibela", "icon-mary-archangels", "ceiling-red", "kidist-mariam"] },
+  { category: "other" as const, titleEn: "Churches and clergy of Ethiopia", titleAm: "አብያተ ክርስቲያናትና ካህናት", en: "Entoto Mariam, Lideta Mariam and the priests of Lalibela.", am: "እንጦጦ ማርያም፣ ልደታ ማርያምና የላሊበላ ካህናት።", ids: ["entoto-mariam", "lideta-mariam-gate", "priest-bete-giyorgis", "priest-processional-cross"] },
 ];
 
 /** who: the admin who writes it; to: whom it reaches ("h" hymn group, "d" department, "a" Abinet level, by position; "g" grade). */

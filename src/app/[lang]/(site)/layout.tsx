@@ -4,18 +4,19 @@ import { Navbar } from "@/components/site/navbar";
 import { RevealObserver } from "@/components/reveal-observer";
 import { getDictionary, lp, type Locale } from "@/i18n";
 import { getLocale } from "@/lib/i18n-server";
+import { showcaseFilled } from "@/domain/showcase";
 import { getSiteSettings } from "@/lib/site";
 
 async function SiteFooter({ locale }: { locale: Locale }) {
   "use cache";
-  const s = await getSiteSettings();
-  return <Footer locale={locale} t={getDictionary(locale)} s={s} />;
+  const [s, has] = await Promise.all([getSiteSettings(), showcaseFilled()]);
+  return <Footer locale={locale} t={getDictionary(locale)} s={s} has={has} />;
 }
 
 export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
   const locale = await getLocale();
   const t = getDictionary(locale);
-  const s = await getSiteSettings();
+  const [s, has] = await Promise.all([getSiteSettings(), showcaseFilled()]);
   return (
     <>
       <a
@@ -33,8 +34,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/[lang]">) {
         // Only the main ones; the footer has every page.
         links={[
           { href: lp(locale, "/about"), label: t.nav.about },
-          { href: lp(locale, "/servants"), label: t.nav.servants },
-          { href: lp(locale, "/gallery"), label: t.nav.gallery },
+          ...(has.servants ? [{ href: lp(locale, "/servants"), label: t.nav.servants }] : []),
+          ...(has.gallery ? [{ href: lp(locale, "/gallery"), label: t.nav.gallery }] : []),
           { href: lp(locale, "/schedule"), label: t.nav.schedule },
           { href: lp(locale, "/announcements"), label: t.nav.announcements },
         ]}

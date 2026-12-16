@@ -263,7 +263,7 @@ function ShowcaseStrip({ t, locale, servants, albums }: { t: Dictionary; locale:
   if (!items.length) return null;
   return (
     <section className="mt-10">
-      <h2 className="mb-4 font-heading text-2xl font-semibold">{t.pillars.home.servants}</h2>
+      <h2 className="mb-4 font-heading text-2xl font-semibold">{servants.length ? t.pillars.home.servants : t.pillars.showcase.gallery}</h2>
       <ul className="flex snap-x gap-4 overflow-x-auto pb-3">
         {items.map((x) => (
           <li key={x.href} className="w-40 shrink-0 snap-start">

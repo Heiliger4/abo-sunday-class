@@ -90,6 +90,7 @@ Use a Blob store created with **private** access and set `BLOB_ACCESS=private`: 
 | `pnpm db:seed` | Seed the first admin and defaults |
 | `pnpm db:seed:demo` | Add demo people and data in all four pillars; `--remove` deletes it again |
 | `pnpm db:seed:demo --logins` | Also give the demo admins, a teacher and a student a password (local database only) |
+| `pnpm db:seed:gallery` | Publish the gallery albums made from the openly licensed photos, if there are none yet |
 | `pnpm test` | Rule and permission tests; needs `TEST_DATABASE_URL` |
 | `pnpm db:studio` | Browse the database |
 

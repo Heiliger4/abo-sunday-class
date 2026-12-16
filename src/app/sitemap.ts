@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { lp } from "@/i18n";
 import { SITE_URL } from "@/lib/seo";
-import { publishedAlbums, publishedServants } from "@/domain/showcase";
+import { publishedAlbums, publishedServants, showcaseFilled } from "@/domain/showcase";
 import { getPublishedOnlineCourses, getSiteSettings } from "@/lib/site";
 import { getPublishedSlugs } from "@/lib/blog";
 
@@ -19,12 +19,12 @@ function entry(path: string, priority: number, changeFrequency: MetadataRoute.Si
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [courses, posts, servants, albums, { showcasePublic }] = await Promise.all([getPublishedOnlineCourses(), getPublishedSlugs(), publishedServants(), publishedAlbums(), getSiteSettings()]);
+  const [courses, posts, servants, albums, { showcasePublic }, has] = await Promise.all([getPublishedOnlineCourses(), getPublishedSlugs(), publishedServants(), publishedAlbums(), getSiteSettings(), showcaseFilled()]);
   const showcase = showcasePublic
     ? [
-        ...entry("/servants", 0.7, "monthly"),
-        ...entry("/history", 0.7, "monthly"),
-        ...entry("/gallery", 0.6, "weekly"),
+        ...(has.servants ? entry("/servants", 0.7, "monthly") : []),
+        ...(has.history ? entry("/history", 0.7, "monthly") : []),
+        ...(has.gallery ? entry("/gallery", 0.6, "weekly") : []),
         // Sample entries are placeholders, not something to be found in a search.
         ...servants.filter((s) => !s.isSample).flatMap((s) => entry(`/servants/${s.id}`, 0.5, "monthly")),
         ...albums.filter((a) => !a.isSample).flatMap((a) => entry(`/gallery/${a.id}`, 0.5, "monthly")),

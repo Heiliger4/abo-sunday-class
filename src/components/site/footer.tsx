@@ -14,16 +14,16 @@ const socials = [
   { key: "tiktok", label: "TikTok", path: "M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.8 5.8 0 1 0 5 5.7V9.1a7.4 7.4 0 0 0 4.3 1.4V7.4a4.3 4.3 0 0 1-3.3-1.6z" },
 ] as const;
 
-export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: SiteSettings }) {
+export function Footer({ locale, t, s, has }: { locale: Locale; t: Dictionary; s: SiteSettings; has: { servants: boolean; history: boolean; gallery: boolean } }) {
   const name = locale === "am" ? s.nameAm || s.nameEn : s.nameEn;
   const tagline = locale === "am" ? s.taglineAm || s.taglineEn : s.taglineEn;
   const address = locale === "am" ? s.addressAm || s.address : s.address;
   const links = [
     { href: lp(locale, "/"), label: t.nav.home },
     { href: lp(locale, "/about"), label: t.nav.about },
-    { href: lp(locale, "/servants"), label: t.nav.servants },
-    { href: lp(locale, "/history"), label: t.nav.history },
-    { href: lp(locale, "/gallery"), label: t.nav.gallery },
+    ...(has.servants ? [{ href: lp(locale, "/servants"), label: t.nav.servants }] : []),
+    ...(has.history ? [{ href: lp(locale, "/history"), label: t.nav.history }] : []),
+    ...(has.gallery ? [{ href: lp(locale, "/gallery"), label: t.nav.gallery }] : []),
     { href: lp(locale, "/#programs"), label: t.nav.programs },
     { href: lp(locale, "/blog"), label: t.nav.blog },
     { href: lp(locale, "/schedule"), label: t.nav.schedule },

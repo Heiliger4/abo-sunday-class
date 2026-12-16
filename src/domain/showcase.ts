@@ -101,6 +101,12 @@ async function albumRows() {
 }
 export type PublicAlbum = Awaited<ReturnType<typeof publishedAlbums>>[number];
 
+/** Which of the three pages have something to show. Links to empty pages are left out until they do. */
+export async function showcaseFilled() {
+  const [s, h, g] = await Promise.all([publishedServants(), publishedHistory(), publishedAlbums()]);
+  return { servants: s.length > 0, history: h.length > 0, gallery: g.length > 0 };
+}
+
 /** Is this image file on a public page right now? Asked on every request, so unpublishing works at once. */
 export async function imageIsPublic(key: string) {
   const full = key.replace(/-s\.webp$/, ".webp");
