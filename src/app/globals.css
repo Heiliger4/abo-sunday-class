@@ -994,3 +994,8 @@ html[lang="en"] { --font-ethiopic-sans: var(--font-ethiopic-serif); }
 .hero-cross::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, oklch(1 0.03 92 / 0.95) 50%, transparent 58%) 130% 0 / 280% 100% no-repeat; mask: url(/images/holy-crosses/wheel.webp) center / 100% 100%; animation: gleam 6.5s ease-in-out 1.5s infinite; }
 @keyframes gleam { 0%, 55% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
 @media (prefers-reduced-motion: reduce) { .hero-cross::before, .hero-cross::after { animation: none; } }
+
+/* Hero, light mode: the film stays bright, with a soft shade only behind the words. Dark mode: dusk at the edges. */
+.hero-shade { background: radial-gradient(ellipse 130% 52% at 50% 56%, rgb(8 12 24 / 0.7), rgb(8 12 24 / 0.5) 45%, transparent); }
+@media (min-width: 640px) { .hero-shade { background: radial-gradient(ellipse 58% 56% at 50% 60%, rgb(8 12 24 / 0.7), rgb(8 12 24 / 0.46) 50%, transparent); } }
+.dark .hero-shade { background: radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / 0.5)); }

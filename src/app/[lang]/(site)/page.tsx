@@ -132,10 +132,10 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
         poster="/images/meskel-celebration.jpg"
         labels={{ play: t.hero.play, pause: t.hero.pause, mute: t.hero.mute, unmute: t.hero.unmute }}
       />
-      {/* Overlays: readability, candle-warm vignette, slow rays of light */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/45 to-night-deep" aria-hidden />
+      {/* Light mode: a soft shade only behind the words. Dark mode: the whole scene at dusk. Then slow rays of light. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-black/15 to-black/45 dark:from-black/55 dark:via-black/45 dark:to-night-deep" aria-hidden />
       <div
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(0_0_0/0.55)_100%)]"
+        className="hero-shade absolute inset-0"
         aria-hidden
       />
       <div
@@ -149,7 +149,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
       />
       <Embers />
 
-      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-9 pb-24 text-center sm:pt-12 sm:pb-36">
+      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col [text-shadow:0_2px_18px_rgb(0_0_0/0.55)] items-center px-5 pt-9 pb-24 text-center sm:pt-12 sm:pb-36">
         <div style={{ "--i": 0 } as React.CSSProperties} className="relative mb-6 sm:mb-8">
           <span className="hero-cross">
             <SacredCross name="wheel" priority sizes="220px" className="h-32 sm:h-56" />
@@ -157,7 +157,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
         </div>
         <p
           style={{ "--i": 1 } as React.CSSProperties}
-          className="mb-6 inline-flex items-center gap-3 text-xs font-medium tracking-[0.35em] text-gold uppercase sm:text-sm"
+          className="mb-6 inline-flex items-center gap-3 text-xs font-medium tracking-[0.22em] text-[oklch(0.92_0.1_90)] sm:tracking-[0.35em] uppercase sm:text-sm"
         >
           <span className="h-px w-8 bg-gold/60" />
           {t.hero.eyebrow}
@@ -172,7 +172,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
               key={i}
               className={cn(
                 "inline-block motion-safe:animate-[fade-up_1.1s_cubic-bezier(0.16,1,0.3,1)_both]",
-                i >= 2 && "text-gold-gradient motion-safe:animate-[fade-up_1.1s_cubic-bezier(0.16,1,0.3,1)_both,shimmer_6s_ease-in-out_2s_infinite]",
+                i >= 2 && "text-gold-gradient [filter:drop-shadow(0_2px_6px_rgb(0_0_0/0.6))] [text-shadow:none] motion-safe:animate-[fade-up_1.1s_cubic-bezier(0.16,1,0.3,1)_both,shimmer_6s_ease-in-out_2s_infinite]",
               )}
               style={{ animationDelay: `${150 + i * 70}ms` }}
             >
