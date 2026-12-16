@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { updateTag } from "next/cache";
 import { z } from "zod";
-import { deleteServantGroup, loadItem, missingFor, nextPhotoOrder, saveItem, saveServantGroup, setItemStatus, SHOWCASE_TAG, type ShowcaseKind } from "@/domain/showcase";
+import { deleteServantGroup, loadItem, moveServantGroup, missingFor, nextPhotoOrder, saveItem, saveServantGroup, setItemStatus, SHOWCASE_TAG, type ShowcaseKind } from "@/domain/showcase";
 import { lp } from "@/i18n";
 import { defineAction, UserError, zs } from "@/lib/actions";
 import { getActionLocale } from "@/lib/i18n-server";
@@ -53,6 +53,11 @@ export const saveServantAction = defineAction(
 
 export const saveServantGroupAction = defineAction({ ...DRAFT, schema: z.object({ id: optId, name: zs.text(120), nameAm: zs.optText(120), sortOrder: common.sortOrder }) }, async ({ id, ...v }, { user }) => {
   await saveServantGroup(user, id, v);
+  updateTag(SHOWCASE_TAG);
+});
+
+export const moveServantGroupAction = defineAction({ ...DRAFT, schema: z.object({ id: zs.id, by: z.enum(["-1", "1"]) }) }, async ({ id, by }, { user }) => {
+  await moveServantGroup(user, id, by === "1" ? 1 : -1);
   updateTag(SHOWCASE_TAG);
 });
 

@@ -138,6 +138,21 @@ export async function saveServantGroup(actor: Actor, id: string | null, v: { nam
   });
 }
 
+/** Moves a group one place earlier or later on the page, and numbers them all 1, 2, 3 … again. */
+export async function moveServantGroup(actor: Actor, id: string, by: -1 | 1) {
+  if (!actor.grants.content) throw new ActionError("forbidden");
+  const g = schema.servantGroup;
+  await db.transaction(async (tx) => {
+    const ids = (await tx.select({ id: g.id }).from(g).orderBy(asc(g.sortOrder), asc(g.createdAt)).for("update")).map((x) => x.id);
+    const from = ids.indexOf(id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    for (const [i, x] of ids.entries()) await tx.update(g).set({ sortOrder: i + 1 }).where(eq(g.id, x));
+    await audit({ actorId: actor.id, action: "servant_group.move", entity: "servant_group", entityId: id, after: { place: to + 1 } }, tx);
+  });
+}
+
 /** Its servants stay; they are shown under "Other servants" until they get a new group. */
 export async function deleteServantGroup(actor: Actor, id: string) {
   if (!actor.grants.main) throw new ActionError("forbidden");

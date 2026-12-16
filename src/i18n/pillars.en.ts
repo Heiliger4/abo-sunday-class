@@ -366,6 +366,9 @@ const pillars = {
     archiveSection: "Archive class",
   },
   showcase: {
+    groupsHint: "The website shows them in this order. Use the arrows to change it.",
+    moveUp: "Move earlier",
+    moveDown: "Move later",
     groups: "Groups on the servants page",
     group: "Group",
     allGroups: "All groups",

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { TextField } from "@/components/portal/fields";
-import { ConfirmAction, FormDialog } from "@/components/portal/forms";
+import { ConfirmAction, FormDialog, InlineAction } from "@/components/portal/forms";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/portal/ui";
 import { ShowcaseImage } from "@/components/site/showcase-image";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { contentInventory, missingFor, servantGroups, type ShowcaseKind } from "
 import { pick, type Dictionary } from "@/i18n";
 import { portalPage } from "@/lib/page";
 import { canDraftContent } from "@/lib/permissions";
-import { deleteServantGroupAction, saveServantGroupAction } from "@/server/showcase";
+import { deleteServantGroupAction, moveServantGroupAction, saveServantGroupAction } from "@/server/showcase";
 
 type Row = { id: string; title: string; sub: string; image: string | null; status: "draft" | "published" | "archived"; featured: boolean; sample: boolean; missing: string[] };
 
@@ -45,25 +45,37 @@ export default async function ContentPage() {
         <Panel
           className="mb-8"
           title={L.groups}
+          hint={L.groupsHint}
           actions={
             <FormDialog title={L.newGroup} action={saveServantGroupAction} submitLabel={t.common.create} trigger={<Button size="sm" variant="outline"><Plus className="size-4" /> {L.newGroup}</Button>}>
               <GroupFields t={t} order={servantGroupRows.length + 1} />
             </FormDialog>
           }
         >
-          <ul className="flex flex-wrap gap-2">
-            {servantGroupRows.map((g) => (
-              <li key={g.id} className="flex items-center gap-1 rounded-md border border-border bg-card pl-3 text-sm font-medium">
-                {groupName.get(g.id)} <span className="text-muted-foreground tabular-nums">({servants.filter((s) => s.groupId === g.id && s.status !== "archived").length})</span>
-                <FormDialog title={`${t.common.edit}: ${groupName.get(g.id)}`} action={saveServantGroupAction} submitLabel={t.common.save} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.edit}: ${g.name}`}><Pencil className="size-3.5" /></Button>}>
-                  <GroupFields t={t} v={g} />
-                </FormDialog>
-                {user.grants.main ? (
-                  <ConfirmAction action={deleteServantGroupAction} fields={{ id: g.id }} title={`${t.common.delete}: ${groupName.get(g.id)}`} description={L.deleteGroupBody} confirmLabel={t.common.delete} cancelLabel={t.common.cancel} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.delete}: ${g.name}`}><Trash2 className="size-3.5 text-destructive" /></Button>} />
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <ol className="divide-y divide-border">
+            {servantGroupRows.map((g, i) => {
+              const name = groupName.get(g.id)!;
+              return (
+                <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <span className="w-6 text-right text-sm text-muted-foreground tabular-nums">{i + 1}</span>
+                  <span className="min-w-0 flex-1 font-medium">
+                    {name} <span className="font-normal text-muted-foreground tabular-nums">({servants.filter((s) => s.groupId === g.id && s.status !== "archived").length})</span>
+                  </span>
+                  <span className="flex items-center">
+                    {/* The first cannot go earlier, the last cannot go later; the gap keeps the rows aligned. */}
+                    {i > 0 ? <InlineAction action={moveServantGroupAction} fields={{ id: g.id, by: "-1" }} variant="ghost" size="icon" title={L.moveUp}><ArrowUp className="size-4" /><span className="sr-only">{`${L.moveUp}: ${name}`}</span></InlineAction> : <span className="size-9" />}
+                    {i < servantGroupRows.length - 1 ? <InlineAction action={moveServantGroupAction} fields={{ id: g.id, by: "1" }} variant="ghost" size="icon" title={L.moveDown}><ArrowDown className="size-4" /><span className="sr-only">{`${L.moveDown}: ${name}`}</span></InlineAction> : <span className="size-9" />}
+                    <FormDialog title={`${t.common.edit}: ${name}`} action={saveServantGroupAction} submitLabel={t.common.save} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.edit}: ${name}`}><Pencil className="size-4" /></Button>}>
+                      <GroupFields t={t} v={g} order={g.sortOrder} />
+                    </FormDialog>
+                    {user.grants.main ? (
+                      <ConfirmAction action={deleteServantGroupAction} fields={{ id: g.id }} title={`${t.common.delete}: ${name}`} description={L.deleteGroupBody} confirmLabel={t.common.delete} cancelLabel={t.common.cancel} trigger={<Button variant="ghost" size="icon" aria-label={`${t.common.delete}: ${name}`}><Trash2 className="size-4 text-destructive" /></Button>} />
+                    ) : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
         </Panel>
       ) : null}
       <div className="space-y-8">
@@ -93,13 +105,13 @@ export default async function ContentPage() {
   );
 }
 
-function GroupFields({ t, v, order }: { t: Dictionary; v?: { id: string; name: string; nameAm: string | null; sortOrder: number }; order?: number }) {
+function GroupFields({ t, v, order }: { t: Dictionary; v?: { id: string; name: string; nameAm: string | null; sortOrder: number }; order: number }) {
   return (
     <>
       <input type="hidden" name="id" value={v?.id ?? ""} />
       <TextField label={`${t.common.name} (${t.common.amharic})`} name="nameAm" lang="am" defaultValue={v?.nameAm ?? ""} />
       <TextField label={`${t.common.name} (${t.common.english})`} name="name" required defaultValue={v?.name} />
-      <TextField label={t.pillars.showcase.sortOrder} name="sortOrder" type="number" min={0} max={999} defaultValue={v?.sortOrder ?? order} />
+      <input type="hidden" name="sortOrder" value={order} />
     </>
   );
 }

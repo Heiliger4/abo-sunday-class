@@ -367,6 +367,9 @@ const pillars: Dictionary["pillars"] = {
     archiveSection: "ክፍሉን ወደ ማኅደር",
   },
   showcase: {
+    groupsHint: "በድረ ገጹ የሚታዩት በዚህ ቅደም ተከተል ነው። ለመቀየር ቀስቶቹን ይጠቀሙ።",
+    moveUp: "ወደ ፊት አምጣ",
+    moveDown: "ወደ ኋላ ውሰድ",
     groups: "በአገልጋዮች ገጽ ያሉ ምድቦች",
     group: "ምድብ",
     allGroups: "ሁሉም ምድቦች",
