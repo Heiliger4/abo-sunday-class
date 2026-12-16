@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { SacredCross } from "./sacred-cross";
 import { cn } from "@/lib/utils";
 
 export function Logo({
@@ -17,14 +17,7 @@ export function Logo({
 }) {
   return (
     <Link href={href} className={cn("group flex items-center gap-2.5 sm:gap-3", className)}>
-      <span
-        className={cn(
-          "relative grid size-11 shrink-0 place-items-center rounded-full ring-1",
-          light ? "bg-white/10 text-gold ring-gold/40 backdrop-blur" : "bg-primary/8 text-gold ring-gold/40",
-        )}
-      >
-        <Image src="/images/holy-crosses/mark.webp" alt="" width={88} height={88} className="size-9" />
-      </span>
+      <SacredCross name="wheel" priority sizes="60px" className="h-12 shrink-0 drop-shadow-[0_2px_4px_rgb(0_0_0/0.3)] sm:h-[3.25rem]" />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className={cn("line-clamp-2 font-heading text-[0.95rem] leading-[1.15] font-semibold text-balance sm:text-lg sm:leading-tight", tagline && "xl:whitespace-nowrap", light ? "text-white" : "text-foreground")}>
           {name}

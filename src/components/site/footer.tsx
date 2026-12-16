@@ -36,7 +36,7 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
     <footer id="visit" className="relative scroll-mt-0 overflow-hidden bg-night text-[oklch(0.92_0.015_85)]">
       <div className="tilet w-full opacity-90" />
       <EthiopianCross className="pointer-events-none absolute -right-24 -bottom-24 size-[28rem] text-gold/[0.06]" strokeWidth={1.2} />
-      <div className="relative mx-auto grid max-w-7xl gap-9 px-4 py-12 sm:gap-12 sm:px-6 sm:py-16 md:grid-cols-2 lg:grid-cols-[1.25fr_0.7fr_1fr_1.35fr] lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl gap-9 px-4 py-12 sm:gap-12 sm:px-6 sm:py-16 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.95fr_1.25fr] lg:px-8">
         <div>
           <div className="flex items-center gap-3">
             <SacredCross name="wheel" sizes="60px" className="h-16 shrink-0" />
@@ -50,7 +50,7 @@ export function Footer({ locale, t, s }: { locale: Locale; t: Dictionary; s: Sit
         </div>
         <div>
           <h3 className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">{t.footer.quickLinks}</h3>
-          <ul className="mt-4 grid grid-cols-2 gap-x-6 text-sm md:mt-5 md:block md:space-y-2.5">
+          <ul className="mt-4 grid grid-cols-2 gap-x-6 text-sm md:mt-5 md:gap-y-2.5">
             {links.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="inline-flex min-h-10 items-center text-white/70 transition hover:text-gold md:min-h-0">

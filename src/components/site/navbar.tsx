@@ -79,7 +79,7 @@ export function Navbar({
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <Logo href={homeHref} name={name} tagline={tagline} light={transparent} className="min-w-0 shrink" />
 
-        <ul className="hidden shrink-0 items-center gap-0.5 lg:flex">
+        <ul className="mr-auto ml-4 hidden shrink-0 items-center gap-0.5 lg:flex xl:ml-8">
           {links.map((l) => (
             <li key={l.href}>
               <Link
