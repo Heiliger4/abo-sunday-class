@@ -126,7 +126,7 @@ async function yearsSince(foundedYear: string) {
 function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: string }) {
   const words = t.hero.title.split(" ");
   return (
-    <section className="relative isolate flex min-h-[100svh] items-center justify-center overflow-hidden bg-night-deep text-white">
+    <section className="relative isolate mt-[65px] flex min-h-[calc(100svh-65px)] items-center sm:mt-[69px] sm:min-h-[calc(100svh-69px)] justify-center overflow-hidden bg-night-deep text-white">
       <HeroVideo
         videoId={videoId}
         poster="/images/meskel-celebration.jpg"
@@ -149,7 +149,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
       />
       <Embers />
 
-      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-24 pb-36 text-center sm:pb-44">
+      <div className="stagger relative z-10 mx-auto flex max-w-5xl flex-col items-center px-5 pt-10 pb-28 text-center sm:pt-12 sm:pb-36">
         <div style={{ "--i": 0 } as React.CSSProperties} className="relative mb-8">
           <span className="hero-cross">
             <SacredCross name="wheel" priority sizes="220px" className="h-40 sm:h-56" />
@@ -207,7 +207,7 @@ function Hero({ t, locale, videoId }: { t: Dictionary; locale: Locale; videoId: 
 
       <a
         href="#about"
-        className="absolute bottom-24 max-sm:hidden [@media(max-height:720px)]:hidden left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] tracking-[0.3em] text-white/60 uppercase transition hover:text-gold"
+        className="absolute bottom-24 max-sm:hidden [@media(max-height:980px)]:hidden left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[10px] tracking-[0.3em] text-white/60 uppercase transition hover:text-gold"
         aria-label={t.hero.scroll}
       >
         <span className="relative h-10 w-6 rounded-full border border-white/40">

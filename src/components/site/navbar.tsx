@@ -28,23 +28,14 @@ export function Navbar({
   themeLabel: string;
 }) {
   const pathname = usePathname();
-  const overHero = pathname === "/" || pathname === "/am";
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
     setLastPath(pathname);
     setOpen(false);
   }
 
-  const transparent = overHero && !scrolled && !open;
   const isActive = (href: string) => pathname === href || (href !== homeHref && pathname.startsWith(`${href}/`));
 
   // While the mobile menu is open: Esc closes it, the page behind does not scroll,
@@ -67,17 +58,12 @@ export function Navbar({
 
   return (
     <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-500",
-        transparent
-          ? "bg-transparent py-4"
-          : "border-b border-border/60 bg-background/95 py-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl",
-      )}
+      className="fixed inset-x-0 top-0 z-50 border-b border-border/60 bg-background/95 py-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)] backdrop-blur-xl"
     >
       {/* scroll progress (CSS scroll-timeline, no JS) */}
       <div className="scroll-progress absolute inset-x-0 bottom-0 h-px origin-left bg-gradient-to-r from-transparent via-gold to-transparent" />
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <Logo href={homeHref} name={name} tagline={tagline} light={transparent} className="min-w-0 shrink" />
+        <Logo href={homeHref} name={name} tagline={tagline} className="min-w-0 shrink" />
 
         <ul className="mr-auto ml-4 hidden shrink-0 items-center gap-0.5 lg:flex xl:ml-8">
           {links.map((l) => (
@@ -87,8 +73,8 @@ export function Navbar({
                 aria-current={isActive(l.href) ? "page" : undefined}
                 className={cn(
                   "group relative rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-                  transparent ? "text-white/85 hover:text-white" : "text-foreground/75 hover:text-foreground",
-                  isActive(l.href) && (transparent ? "text-white" : "text-foreground"),
+                  "text-foreground/75 hover:text-foreground",
+                  isActive(l.href) && "text-foreground",
                 )}
               >
                 {l.label}
@@ -103,7 +89,7 @@ export function Navbar({
           ))}
         </ul>
 
-        <div className={cn("flex shrink-0 items-center gap-0.5 sm:gap-1", transparent ? "text-white" : "text-foreground")}>
+        <div className="flex shrink-0 items-center gap-0.5 text-foreground sm:gap-1">
           <LocaleSwitcher locale={locale} />
           <ThemeToggle label={themeLabel} />
           <button

@@ -169,7 +169,7 @@ export function HeroVideo({ videoId, poster, labels }: { videoId: string; poster
             tabIndex={-1}
             onLoad={() => window.setTimeout(() => setVisible(true), 1800)}
             className={cn(
-              "pointer-events-none absolute top-1/2 left-1/2 h-[56.25vw] min-h-full w-screen min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 scale-[1.18] border-0 transition-opacity duration-[2000ms]",
+              "pointer-events-none absolute top-1/2 left-1/2 h-[56.25vw] min-h-full w-screen min-w-[177.78vh] -translate-x-1/2 -translate-y-[46%] scale-[1.18] border-0 transition-opacity duration-[2000ms]",
               visible ? "opacity-100" : "opacity-0",
             )}
           />
