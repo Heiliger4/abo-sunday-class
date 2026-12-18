@@ -91,11 +91,6 @@ export default async function MemorialPage() {
         <a href="#story" className="ascend absolute bottom-8 left-1/2 z-10 flex min-h-11 -translate-x-1/2 flex-col items-center gap-1 text-sm font-medium" style={step(6)}>
           {m.scroll} <ChevronDown className="size-5 motion-safe:animate-bounce" />
         </a>
-        {/* It begins in the dark, with one star */}
-        <div className="dawn" aria-hidden>
-          <span className="starfield absolute inset-0" />
-          <span className="dawn-star" />
-        </div>
         <div className="pointer-events-none absolute inset-0 z-20" aria-hidden>
           <span className="cloud cloud-gate" />
           <span className="cloud cloud-gate" />
@@ -109,15 +104,6 @@ export default async function MemorialPage() {
         <p className="font-heading text-[1.7rem] leading-snug text-balance sm:text-4xl">{m.verse}</p>
         <footer className="mt-4 text-[var(--gilt)]">{m.verseRef}</footer>
       </blockquote>
-
-      <dl className="relative mx-auto grid max-w-5xl grid-cols-2 gap-x-4 gap-y-10 px-4 pb-20 sm:pb-28 lg:grid-cols-4">
-        {m.facts.map((f, i) => (
-          <div key={f.label} className="flex flex-col items-center text-center" data-reveal="zoom" style={{ "--d": i * 130 } as React.CSSProperties}>
-            <dd className="medallion grid size-32 place-items-center font-heading text-4xl font-semibold text-[var(--gilt)] sm:size-40 sm:text-5xl">{f.value}</dd>
-            <dt className="mt-4 max-w-44 text-sm leading-snug text-[var(--ink-soft)] sm:text-base">{f.label}</dt>
-          </div>
-        ))}
-      </dl>
 
       {/* His life story, in the family's own words, along a thread of gold */}
       <section id="story" className="life relative scroll-mt-16 px-4 pb-16 sm:pb-24">
@@ -153,41 +139,27 @@ export default async function MemorialPage() {
         </div>
       </section>
 
-      {/* The day ends over the church he served … */}
-      <div className="horizon" aria-hidden>
-        <span className="horizon-sun" />
-        <Dove className="top-[18%] left-0 w-10 sm:w-16" style={{ "--dur": "30s", "--delay": "1s" } as React.CSSProperties} />
-        <Dove className="top-[26%] left-0 w-7 sm:w-12" style={{ "--dur": "30s", "--delay": "2.2s" } as React.CSSProperties} />
-        <svg viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[62%] w-full">
-          <path d="M0 190 C160 120 300 170 460 130 S760 90 930 140 1220 110 1440 160 V360 H0Z" fill="oklch(0.42 0.09 300)" opacity=".55" />
-          <path d="M0 250 C200 190 360 230 560 205 S900 170 1080 215 1300 190 1440 225 V360 H0Z" fill="oklch(0.3 0.08 285)" opacity=".85" />
-          {/* A round church with its cross, and junipers */}
-          <g fill="oklch(0.19 0.055 275)">
-            <path d="M716 92 h8 v-12 h12 v-7 h-12 v-12 h-8 v12 h-12 v7 h12z" />
-            <path d="M720 92 C722 104 734 112 748 120 L812 158 H628 L692 120 C706 112 718 104 720 92Z" />
-            <path d="M648 158 H792 V176 H648Z" /><path d="M622 176 C660 170 780 170 818 176 L842 196 H598Z" />
-            <path d="M612 196 H828 V292 H612Z" />
-            {[552, 520, 884, 918, 486, 960].map((x, k) => <path key={x} d={`M${x} ${252 - (k % 3) * 22} C${x + 20} ${230 + (k % 2) * 8} ${x + 24} 276 ${x + 15} 304 H${x - 15} C${x - 24} 276 ${x - 20} ${230 + (k % 2) * 8} ${x} ${252 - (k % 3) * 22}Z`} />)}
-            <path d="M0 300 C240 262 480 290 720 278 S1180 262 1440 292 V360 H0Z" />
-          </g>
-          <g fill="oklch(0.86 0.14 80)">{[640, 680, 720, 760, 800].map((x) => <path key={x} className="church-window" d={`M${x - 6} 250 V226 a6 6 0 0 1 12 0 V250Z`} />)}</g>
-        </svg>
-      </div>
-
-      {/* … and the night is kept with candles */}
-      <section className="vigil relative px-4 pt-10 pb-28 text-center text-white sm:pb-40">
-        <span className="starfield absolute inset-0 opacity-90" aria-hidden />
-        <span className="falling-star" aria-hidden />
-        <span className="falling-star" style={{ "--delay": "9s", left: "62%", top: "22%" } as React.CSSProperties} aria-hidden />
+      {/* Above the clouds: every candle lit for him becomes a star in a cross of light */}
+      <section className="vigil relative overflow-clip px-4 pt-24 pb-40 text-center sm:pt-36 sm:pb-56">
+        <span className="vigil-light" aria-hidden />
+        <span className="vigil-rays" aria-hidden />
+        <Dove className="top-[12%] left-0 w-14 sm:w-24" style={{ "--dur": "32s", "--delay": "1s" } as React.CSSProperties} />
+        <Dove className="top-[30%] left-0 w-9 sm:w-16" style={{ "--dur": "38s", "--delay": "8s" } as React.CSSProperties} />
+        <div className="cloud-veil" aria-hidden>
+          <span className="cloud cloud-drift top-[8%] -left-[30%] h-[26%] w-[72%] opacity-80" style={{ "--dur": "74s" } as React.CSSProperties} />
+          <span className="cloud cloud-drift top-[20%] -right-[32%] h-[28%] w-[74%] opacity-80" style={{ "--dur": "62s" } as React.CSSProperties} />
+          <span className="cloud cloud-drift bottom-[6%] -left-[22%] h-[34%] w-[88%]" />
+          <span className="cloud cloud-drift -right-[22%] bottom-[4%] h-[36%] w-[90%]" style={{ "--dur": "66s" } as React.CSSProperties} />
+        </div>
         <div className="relative">
           <h2 className="font-heading text-4xl font-semibold sm:text-6xl" data-reveal>{m.lightTitle}</h2>
-          <p className="mx-auto mt-3 max-w-md text-white/80" data-reveal>{m.lightBody}</p>
+          <p className="mx-auto mt-3 max-w-md text-[var(--ink-soft)] sm:text-lg" data-reveal>{m.lightBody}</p>
           <Vigil labels={{ light: m.light, lit: m.lit, complete: m.complete, hint: m.vigilHint }} />
         </div>
       </section>
 
       {/* A morning without evening */}
-      <section className="glory relative overflow-clip px-4 pt-32 pb-24 text-center sm:pt-48 sm:pb-36">
+      <section className="glory relative overflow-clip px-4 pt-20 pb-24 text-center sm:pt-28 sm:pb-36">
         <span className="glory-rays" aria-hidden />
         <div className="cloud-veil" aria-hidden>
           <span className="cloud cloud-drift -left-[25%] bottom-[4%] h-[52%] w-[95%]" />

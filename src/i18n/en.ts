@@ -447,12 +447,6 @@ const en = {
     empty: "No programmes yet. Create the first one.",
   },
   memorial: {
-    facts: [
-      { value: "1st", label: "in his class, from his earliest years" },
-      { value: "99.6%", label: "in grade 8" },
-      { value: "7½", label: "years of study to become a doctor" },
-      { value: "267", label: "in the USMLE medical examination" },
-    ],
     complete: "The cross of light is complete. Rest in peace, Haile Mariam.",
     vigilHint: "Each candle adds a star to the cross above.",
     chapters: ["Childhood", "Years of study", "In the house of God", "Healer and teacher", "Into the light"],

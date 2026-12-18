@@ -9,7 +9,7 @@ const STARS: [x: number, y: number, r: number][] = [
 const LINES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [3, 5], [4, 6], [5, 7], [4, 8], [5, 9], [8, 10], [9, 10], [3, 10], [10, 11]];
 
 /**
- * The night vigil. Every candle a visitor lights puts one more star into the cross
+ * Every candle a visitor lights puts one more star into the cross
  * above. It happens on their own screen only: nothing is counted, stored or sent.
  */
 export function Vigil({ labels }: { labels: { light: string; lit: string; complete: string; hint: string } }) {
@@ -21,8 +21,8 @@ export function Vigil({ labels }: { labels: { light: string; lit: string; comple
         <defs>
           <radialGradient id="star-glow">
             <stop offset="0" stopColor="oklch(0.99 0.04 92)" />
-            <stop offset=".25" stopColor="oklch(0.92 0.11 86)" stopOpacity=".75" />
-            <stop offset="1" stopColor="oklch(0.85 0.13 82)" stopOpacity="0" />
+            <stop offset=".25" stopColor="oklch(0.9 0.14 84)" stopOpacity=".75" />
+            <stop offset="1" stopColor="oklch(0.84 0.15 78)" stopOpacity="0" />
           </radialGradient>
         </defs>
         {LINES.map(([a, b]) => (
@@ -59,7 +59,7 @@ export function Vigil({ labels }: { labels: { light: string; lit: string; comple
       >
         {labels.light}
       </button>
-      <p role="status" className={done ? "mx-auto -mt-12 max-w-xl text-center font-heading text-2xl leading-snug text-balance text-[oklch(0.93_0.08_88)] sm:text-3xl" : "mt-4 min-h-12 max-w-sm text-center text-white/80"}>
+      <p role="status" className={done ? "mx-auto -mt-12 max-w-xl text-center font-heading text-2xl leading-snug text-balance text-[var(--ink)] sm:text-3xl" : "mt-4 min-h-12 max-w-sm text-center font-medium text-[var(--ink)]"}>
         {done ? labels.complete : n > 3 ? labels.lit : labels.hint}
       </p>
     </div>
